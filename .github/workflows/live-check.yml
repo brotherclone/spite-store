@@ -1,6 +1,9 @@
 # Probes production's /stems/ proxy once Vercel has deployed master (see scripts/live-check.mjs).
 # Vercel reports deploys as commit statuses, so this runs on the status event: a successful
-# "Vercel" status for the commit at master's head. Run it by hand for any other origin.
+# "Vercel" status for the commit at master's head. A status event's branches list every branch
+# that contains the commit, not only those it heads, so the gate step checks that master's head
+# is that commit; otherwise a preview of a commit already merged would probe production too.
+# Run it by hand for any other origin.
 name: Live check
 
 on:
@@ -29,14 +32,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - name: Only production deploys
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.event.sha }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ] ||
+            jq -e --arg sha "$SHA" '.branches[] | select(.name == "master" and .commit.sha == $sha)' \
+              "$GITHUB_EVENT_PATH" > /dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$SHA is not master's head, so this deploy isn't production; skipping"
+          fi
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
         with:
           # The pieces as deployed: the commit Vercel built.
           ref: ${{ github.event.sha || github.sha }}
-      - uses: actions/setup-node@v4
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
       - name: Probe the deployment
+        if: steps.gate.outputs.run == 'true'
         env:
           ORIGIN: ${{ inputs.origin || 'https://spite-store.vercel.app' }}
         run: node scripts/live-check.mjs "$ORIGIN"
