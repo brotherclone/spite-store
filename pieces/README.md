@@ -76,7 +76,9 @@ so editing it never makes a new version. It is described by `schema/release.sche
 ## After a deploy
 
 The build checks that `vercel.json` keeps Vercel's edge cache from storing `/stems/` responses,
-but it can't probe its own deployment, which isn't live yet. Once a deploy is live, run:
+but it can't probe its own deployment, which isn't live yet. The Live check workflow
+(`.github/workflows/live-check.yml`) probes production each time Vercel reports a successful deploy
+of `master`, and can be run by hand from the Actions tab with any origin. To run it locally:
 
 ```sh
 pnpm run check:live https://spite-store.vercel.app
