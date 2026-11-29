@@ -1,0 +1,42 @@
+# Probes production's /stems/ proxy once Vercel has deployed master (see scripts/live-check.mjs).
+# Vercel reports deploys as commit statuses, so this runs on the status event: a successful
+# "Vercel" status for the commit at master's head. Run it by hand for any other origin.
+name: Live check
+
+on:
+  status:
+  workflow_dispatch:
+    inputs:
+      origin:
+        description: Site origin to probe
+        required: true
+        default: https://spite-store.vercel.app
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-check-${{ github.event.sha || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  live-check:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.context == 'Vercel' &&
+       github.event.state == 'success' &&
+       contains(github.event.branches.*.name, 'master'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The pieces as deployed: the commit Vercel built.
+          ref: ${{ github.event.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Probe the deployment
+        env:
+          ORIGIN: ${{ inputs.origin || 'https://spite-store.vercel.app' }}
+        run: node scripts/live-check.mjs "$ORIGIN"
