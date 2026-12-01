@@ -49,6 +49,24 @@ export function stemEdgeCacheProblems(vercel) {
   return problems;
 }
 
+/**
+ * Why vercel.json's caching of the site stylesheet is unsafe, or [] when it is safe. The stylesheet
+ * lives at a stable path, so it must revalidate within five minutes of a deploy instead of being
+ * cached as immutable.
+ */
+export function styleCacheProblems(vercel) {
+  const path = '/styles/spite.css';
+  const rule = (vercel.headers ?? []).find((r) => new RegExp(`^${r.source}$`).test(path));
+  const value = rule?.headers.find((h) => h.key.toLowerCase() === 'cache-control')?.value ?? '';
+  const maxAge = Number(/max-age=(\d+)/.exec(value)?.[1] ?? Infinity);
+  if (/immutable/.test(value) || !/must-revalidate/.test(value) || !(maxAge <= 300)) {
+    return [
+      `vercel.json  ${path} gets Cache-Control "${value}"; a stylesheet at a stable path needs "public, max-age=300, must-revalidate" so a deploy reaches visitors within five minutes`,
+    ];
+  }
+  return [];
+}
+
 const piecesDir = resolve(root, process.env.SPITE_PIECES_DIR ?? 'pieces');
 const manifests = readdirSync(piecesDir, { withFileTypes: true })
   .filter((e) => e.isDirectory())
@@ -89,6 +107,12 @@ const base = process.env.SPITE_STEMS_BASE ?? storeBase(vercel);
 
 console.log("checking vercel.json's edge cache rules for /stems/");
 for (const problem of stemEdgeCacheProblems(vercel)) {
+  console.error(problem);
+  process.exitCode = 1;
+}
+
+console.log("checking vercel.json's cache rule for /styles/");
+for (const problem of styleCacheProblems(vercel)) {
   console.error(problem);
   process.exitCode = 1;
 }

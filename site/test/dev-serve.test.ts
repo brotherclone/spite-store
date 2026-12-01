@@ -116,10 +116,10 @@ describe('track pages in development', () => {
   it('serves the page as HTML, and reflects an edit to release.json on the next request', async () => {
     const first = await serveDev(url, trackDirs);
     expect(first).toMatchObject({ status: 200, type: 'text/html; charset=utf-8' });
-    expect(String(first!.body)).toContain('<h1>First Light</h1>');
+    expect(String(first!.body)).toMatch(/<h1[^>]*>First Light<\/h1>/);
     writeFileSync(join(pieces, 'river', 'release.json'), release('First Light (Dawn)'));
     const second = await serveDev(url, trackDirs);
-    expect(String(second!.body)).toContain('<h1>First Light (Dawn)</h1>');
+    expect(String(second!.body)).toMatch(/<h1[^>]*>First Light \(Dawn\)<\/h1>/);
     writeFileSync(join(pieces, 'river', 'release.json'), release('First Light'));
   });
 

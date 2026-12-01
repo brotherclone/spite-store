@@ -143,6 +143,8 @@ export class SpitePlayer extends HTMLElement {
   private fallback: { manifest: Manifest; recording: Fallback; reason: FallbackReason } | null =
     null;
   private media: HTMLAudioElement | null = null;
+  private schemeQuery: MediaQueryList | null = null;
+  private readonly redrawLanes = () => this.lanes.draw();
   private mediaUrl: string | null = null;
 
   constructor() {
@@ -181,11 +183,16 @@ export class SpitePlayer extends HTMLElement {
   }
 
   connectedCallback(): void {
+    // Custom properties often differ between colour schemes; redraw so a paused view follows.
+    this.schemeQuery = globalThis.matchMedia?.('(prefers-color-scheme: dark)') ?? null;
+    this.schemeQuery?.addEventListener('change', this.redrawLanes);
     if (!this.hasAttribute('seed')) this.changePerformance(randomSeed(), this.bars);
     this.scheduleLoad();
   }
 
   disconnectedCallback(): void {
+    this.schemeQuery?.removeEventListener('change', this.redrawLanes);
+    this.schemeQuery = null;
     void this.pause();
   }
 

@@ -318,3 +318,112 @@ describe('<spite-player>', () => {
     expect(el.isPlaying).toBe(false);
   });
 });
+
+describe('<spite-player> theming', () => {
+  interface Drawn {
+    text: string;
+    fill: string;
+    font: string;
+  }
+  /** Records every label the lanes draw, with the fill colour and font in effect. */
+  function recordLabels(): { drawn: Drawn[]; restore: () => void } {
+    const proto = CanvasRenderingContext2D.prototype;
+    const original = proto.fillText;
+    const drawn: Drawn[] = [];
+    proto.fillText = function (this: CanvasRenderingContext2D, text: string, ...rest) {
+      drawn.push({ text, fill: String(this.fillStyle), font: this.font });
+      return original.call(this, text, ...(rest as [number, number, number?]));
+    } as typeof proto.fillText;
+    return { drawn, restore: () => void (proto.fillText = original) };
+  }
+  /** Labels drawn on accent-filled clips: the performance's slots' clip labels. */
+  const clipLabels = (el: SpitePlayer, drawn: Drawn[]) => {
+    const labels = new Set(layoutLanes(el.performance!).blocks.map((b) => b.label));
+    return drawn.filter((d) => labels.has(d.text));
+  };
+
+  it('keeps its defaults when no custom properties are set', async () => {
+    const rec = recordLabels();
+    try {
+      const el = player({ src: MANIFEST, seed: '42', bars: '16' });
+      el.style.width = '800px';
+      await next(el, 'loaded');
+      rec.drawn.length = 0;
+      (el as unknown as { lanes: { draw(): void } }).lanes.draw();
+      const clips = clipLabels(el, rec.drawn);
+      expect(clips.length).toBeGreaterThan(0);
+      expect(clips.every((d) => d.fill === '#ffffff')).toBe(true);
+      expect(rec.drawn.every((d) => /^11px\b/.test(d.font) && /system-ui/.test(d.font))).toBe(true);
+    } finally {
+      rec.restore();
+    }
+  });
+
+  it('draws clip labels in --spite-on-accent and every label in --spite-lane-font', async () => {
+    const rec = recordLabels();
+    try {
+      const el = player({ src: MANIFEST, seed: '42', bars: '16' });
+      el.style.width = '800px';
+      el.style.setProperty('--spite-accent', '#ff3d8b');
+      el.style.setProperty('--spite-on-accent', '#111114');
+      el.style.setProperty('--spite-lane-font', '12px monospace');
+      await next(el, 'loaded');
+      rec.drawn.length = 0;
+      (el as unknown as { lanes: { draw(): void } }).lanes.draw();
+      const clips = clipLabels(el, rec.drawn);
+      expect(clips.length).toBeGreaterThan(0);
+      expect(clips.every((d) => d.fill === '#111114')).toBe(true);
+      expect(rec.drawn.every((d) => d.font === '12px monospace')).toBe(true);
+    } finally {
+      rec.restore();
+    }
+  });
+
+  it('lets the host page style its parts', async () => {
+    const style = document.createElement('style');
+    style.textContent = 'spite-player::part(play) { border: 3px solid rgb(17, 17, 20); }';
+    document.head.append(style);
+    try {
+      const el = player({ src: MANIFEST, seed: 'hello', bars: '16' });
+      await next(el, 'ready');
+      const button = part<HTMLButtonElement>(el, 'play');
+      expect(getComputedStyle(button).borderTopWidth).toBe('3px');
+      expect(getComputedStyle(button).borderTopColor).toBe('rgb(17, 17, 20)');
+    } finally {
+      style.remove();
+    }
+  });
+
+  it('redraws a paused view when the colour scheme changes', async () => {
+    // A stand-in for the browser's scheme query, so the test can flip it.
+    const query = new EventTarget() as MediaQueryList;
+    const realMatchMedia = window.matchMedia;
+    window.matchMedia = ((q: string) =>
+      q === '(prefers-color-scheme: dark)'
+        ? query
+        : realMatchMedia.call(window, q)) as typeof window.matchMedia;
+    const rec = recordLabels();
+    try {
+      const el = player({ src: MANIFEST, seed: '42', bars: '16' });
+      el.style.width = '800px';
+      el.style.setProperty('--spite-on-accent', '#111114');
+      await next(el, 'loaded');
+      expect(el.isPlaying).toBe(false);
+      // The page's dark scheme changes the property; the flip alone must redraw.
+      el.style.setProperty('--spite-on-accent', '#e9e9e4');
+      rec.drawn.length = 0;
+      query.dispatchEvent(new Event('change'));
+      const clips = clipLabels(el, rec.drawn);
+      expect(clips.length).toBeGreaterThan(0);
+      expect(clips.every((d) => d.fill === '#e9e9e4')).toBe(true);
+      // Disconnected players stop listening.
+      el.remove();
+      rec.drawn.length = 0;
+      query.dispatchEvent(new Event('change'));
+      expect(rec.drawn).toHaveLength(0);
+    } finally {
+      rec.restore();
+      window.matchMedia = realMatchMedia;
+    }
+  });
+});

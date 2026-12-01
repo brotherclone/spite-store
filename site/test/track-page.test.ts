@@ -73,7 +73,9 @@ describe('track page', () => {
       }),
     );
     expect(html).not.toContain('<script');
-    expect(html).not.toContain('"><');
+    // No value breaks out of its attribute or element: the payload never appears unescaped.
+    expect(html).not.toContain(evil);
+    expect(html).not.toContain('"><script');
   });
 
   it('has one audio element with controls, metadata preload and the FLAC, and no script', () => {
@@ -84,10 +86,30 @@ describe('track page', () => {
     expect(html).not.toMatch(/<script/i);
   });
 
+  it('links the shared stylesheet and the font kit, with no style of its own', () => {
+    const h = head(renderTrackPage(input()));
+    expect(h).toContain('<link rel="stylesheet" href="/styles/spite.css" />');
+    expect(h).toContain('<link rel="stylesheet" href="https://use.typekit.net/rvi4wpc.css" />');
+    expect(renderTrackPage(input())).not.toMatch(/<style[\s>]|style="/);
+  });
+
+  it('keeps reading text clean: no glitch ornament on the details or credits', () => {
+    const html = renderTrackPage(input());
+    const details = /<dl class="ss-apparatus">[\s\S]*?<\/dl>/.exec(html)![0];
+    const credits = /<ul class="ss-bill ss-credits">[\s\S]*?<\/ul>/.exec(html)![0];
+    for (const part of [details, credits]) {
+      expect(part).not.toMatch(/ss-misreg|ss-glitch|ss-decay|ss-scan/);
+    }
+    expect(details).toContain('ox-bow');
+    expect(credits).toContain('A. Composer');
+  });
+
   it('offers the download named for the track and says what it is', () => {
     const html = renderTrackPage(input());
-    expect(html).toContain(
-      `<a href="/stems/${AUDIO}.flac" download="the-river-forgets-to-answer--first-light.flac">`,
+    expect(html).toMatch(
+      new RegExp(
+        `<a [^>]*href="/stems/${AUDIO}\\.flac" download="the-river-forgets-to-answer--first-light\\.flac">`,
+      ),
     );
     expect(html).toContain('24-bit, 48 kHz FLAC');
   });

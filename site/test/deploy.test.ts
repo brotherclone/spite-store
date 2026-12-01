@@ -51,6 +51,13 @@ describe('vercel.json', () => {
     expect(Number(/max-age=(\d+)/.exec(cacheFor('/pieces/(.*)'))?.[1])).toBeLessThanOrEqual(300);
   });
 
+  it('makes the site stylesheet revalidate within five minutes, never immutable', () => {
+    const value = cacheFor('/styles/(.*)');
+    expect(value).toContain('must-revalidate');
+    expect(value).not.toContain('immutable');
+    expect(Number(/max-age=(\d+)/.exec(value)?.[1])).toBeLessThanOrEqual(300);
+  });
+
   /** The Cache-Control a path gets: the value of the first header rule whose source matches it. */
   const cacheOf = (path: string) => {
     const rule = vercel.headers.find((h) => new RegExp(`^${h.source}$`).test(path));
@@ -155,6 +162,23 @@ describe('scripts/deploy-check.mjs', () => {
     expect(r.code).toBe(1);
     expect(r.out).toMatch(/\/stems\/(ab)+\.flac doesn't get "Vercel-CDN-Cache-Control: no-store"/);
     expect(r.out).toContain('206');
+  });
+
+  it('fails when vercel.json caches the stylesheet as immutable, saying why', async () => {
+    missing = null;
+    const unsafe = structuredClone(vercel);
+    unsafe.headers = unsafe.headers.filter((h) => h.source !== '/styles/(.*)');
+    unsafe.headers.unshift({
+      source: '/styles/(.*)',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+    });
+    const dir = mkdtempSync(join(tmpdir(), 'spite-vercel-'));
+    writeFileSync(join(dir, 'vercel.json'), JSON.stringify(unsafe));
+    const r = await run({ SPITE_VERCEL_JSON: join(dir, 'vercel.json') });
+    expect(r.code).toBe(1);
+    expect(r.out).toContain(
+      '/styles/spite.css gets Cache-Control "public, max-age=31536000, immutable"',
+    );
   });
 
   describe('engine pins', () => {
