@@ -159,7 +159,8 @@ export class Lanes {
     const band = color('--spite-band', '#e9ecef');
     const pendingColor = color('--spite-pending', '#adb5bd');
     const skippedColor = color('--spite-skipped', '#ced4da');
-    g.font = '11px system-ui, sans-serif';
+    const onAccent = color('--spite-on-accent', '#fff');
+    g.font = color('--spite-lane-font', '11px system-ui, sans-serif');
     g.textBaseline = 'middle';
 
     layout.sections.forEach((s, i) => {
@@ -195,7 +196,7 @@ export class Lanes {
       g.fillRect(xBody, y, Math.max(0, x1 - xBody), h);
       g.globalAlpha = 1;
       g.fillRect(x0, y, Math.max(1, xBody - x0 - 1), h);
-      g.fillStyle = b.state === 'skipped' ? ink : '#fff';
+      g.fillStyle = b.state === 'skipped' ? ink : onAccent;
       g.fillText(b.label, x0 + 3, y + h / 2, Math.max(0, xBody - x0 - 6));
     }
     const px = this.xAt(this.position, width);

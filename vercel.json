@@ -22,6 +22,10 @@
       "headers": [{ "key": "Content-Disposition", "value": "attachment" }]
     },
     {
+      "source": "/styles/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" }]
+    },
+    {
       "source": "/pieces/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" }]
     }
