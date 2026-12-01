@@ -50,11 +50,29 @@ from the next clip that starts.
 
 ## Styling
 
+The player has a plain default look and is themed entirely from the host page, through custom
+properties set on the element (or inherited from an ancestor) and shadow parts.
+
 Shadow parts: `controls`, `play`, `seed`, `reroll`, `bars`, `copy`, `late-label`, `late` (the
-"Don't wait for late stems" checkbox), `time`, `scrub`, `lanes`, `status`. Custom properties:
-`--spite-accent` (clips, scrub bar), `--spite-ink` (text, playhead), `--spite-band` (alternate
-sections), `--spite-pending` (clips whose stem is loading), `--spite-skipped` (clips left out),
-`--spite-error`.
+"Don't wait for late stems" checkbox), `time`, `scrub`, `lanes`, `status`. Errors in
+`status` take their colour from `--spite-error`.
+
+Custom properties, with their defaults:
+
+| Property            | Default                      | Used for                                               |
+| ------------------- | ---------------------------- | ------------------------------------------------------ |
+| `--spite-accent`    | `#d6336c`                    | Clips in the structure view, the scrub bar             |
+| `--spite-on-accent` | `#fff`                       | Clip labels drawn on accent fills                      |
+| `--spite-ink`       | `#222`                       | Text, section and slot labels, the playhead            |
+| `--spite-band`      | `#e9ecef`                    | Every other section's band in the structure view       |
+| `--spite-pending`   | `#adb5bd`                    | Clips whose stem is still loading (outline and label)  |
+| `--spite-skipped`   | `#ced4da`                    | Clips left out because their stem was late             |
+| `--spite-error`     | `#c92a2a`                    | Error text in the status line                          |
+| `--spite-lane-font` | `11px system-ui, sans-serif` | Every label in the structure view (a CSS `font` value) |
+
+The structure view is a canvas that reads these properties each time it draws. It also redraws
+when the page's `prefers-color-scheme` changes, playing or not, so a page whose properties differ
+between light and dark keeps the view in step.
 
 ## How it plays
 

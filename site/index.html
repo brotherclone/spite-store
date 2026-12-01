@@ -4,39 +4,35 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Spite Store</title>
-    <style>
-      body {
-        font:
-          15px system-ui,
-          sans-serif;
-        max-width: 960px;
-        margin: 40px auto;
-        padding: 0 16px;
-        color: #222;
-      }
-      h1 {
-        font-size: 20px;
-        margin: 0 0 4px;
-      }
-      p {
-        color: #666;
-        margin: 0 0 20px;
-      }
-      #error {
-        color: #b00020;
-        white-space: pre-wrap;
-      }
-    </style>
+    <link rel="stylesheet" href="https://use.typekit.net/rvi4wpc.css" />
+    <link rel="stylesheet" href="/styles/spite.css" />
   </head>
   <body>
-    <h1>Spite Store</h1>
-    <p>
-      Every seed is a different performance, and the same seed is the same performance anywhere.
-    </p>
-    <p id="error" role="alert" hidden></p>
-    <!-- piece, version, seed and bars come from the page URL (?piece=…&version=…&seed=…&bars=…);
-         src/main.ts sets src once the version is resolved and verified -->
-    <spite-player stems="/stems/"></spite-player>
+    <div class="ss-page">
+      <header class="ss-marquee">
+        <div class="ss-decay ss-decay--up" aria-hidden="true"></div>
+        <div class="ss-marquee__bar">
+          <a class="ss-marquee__name" href="/">Spite Store</a>
+        </div>
+      </header>
+      <section class="ss-placard ss-placard--rotting" aria-labelledby="piece-title">
+        <span class="ss-placard__scene">Scene 1 · in which a seed is rolled</span>
+        <!-- src/main.ts sets the piece's title here once it is resolved -->
+        <h1 class="ss-placard__title" id="piece-title">Spite Store</h1>
+        <p class="ss-placard__lede">
+          Every seed is a different performance, and the same seed is the same performance anywhere.
+        </p>
+      </section>
+      <p
+        id="error"
+        class="ss-direction ss-direction--block ss-direction--error"
+        role="alert"
+        hidden
+      ></p>
+      <!-- piece, version, seed and bars come from the page URL (?piece=…&version=…&seed=…&bars=…);
+           src/main.ts sets src once the version is resolved and verified -->
+      <spite-player stems="/stems/"></spite-player>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

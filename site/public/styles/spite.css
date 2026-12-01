@@ -1,0 +1,541 @@
+/* Spite Store: the site's one stylesheet.
+   A snapshot of the "Spite Store" design system
+   (https://claude.ai/artifact/M34ajGhLq8CKkSukYEDbda, version 1796153675-9d82): its tokens, with
+   the Photocopy/Dead channel themes switched by prefers-color-scheme, and its ss- components.
+   Fonts come from the Adobe Fonts kit rvi4wpc (linked by each page); every stack ends in a
+   generic family so a page renders without it. Re-sync by taking a new snapshot by hand. */
+
+/* ---- Tokens ---- */
+:root {
+  --stage: #e6e7e3;
+  --stage-raised: #f5f5f2;
+  --ink: #111114;
+  --ink-muted: #45454e;
+  --rig: #76767f;
+  --signal: #ff3d8b;
+  --on-signal: #111114;
+  --phase: #1d46c9;
+  --blood: #a81a0c;
+  --scan: rgba(17, 17, 20, 0.07);
+  --focus: #1d46c9;
+  --font-spectacle: 'fayte-pixel-hard', 'Fayte Pixel', Georgia, serif;
+  --font-redaction: 'redaction', 'Redaction', Georgia, 'Times New Roman', serif;
+  --font-redaction-50: 'redaction-50', 'Redaction 50', Georgia, serif;
+  --font-redaction-100: 'redaction-100', 'Redaction 100', ui-monospace, Menlo, monospace;
+  --font-tout: 'pf-pixelscript', 'PF Pixelscript', Georgia, serif;
+  --font-matrix: 'archive-matrix', 'Archive Matrix', ui-monospace, Menlo, monospace;
+  --font-mono: 'galix-mono', 'Galix Mono', ui-monospace, Menlo, monospace;
+  --px: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-0: 0;
+  --wire: 1px;
+  --frame: 4px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --stage: #0e0f13;
+    --stage-raised: #18191f;
+    --ink: #e9e9e4;
+    --ink-muted: #a3a3ad;
+    --rig: #64646f;
+    --signal: #ff4f97;
+    --on-signal: #111114;
+    --phase: #86a1ff;
+    --blood: #ff7a66;
+    --scan: rgba(233, 233, 228, 0.05);
+    --focus: #ff4f97;
+    color-scheme: dark;
+  }
+}
+
+/* ---- Page ---- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--stage);
+  color: var(--ink);
+  font: 400 18px/28px var(--font-redaction);
+}
+.ss-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-block: 0 var(--space-16);
+  padding-left: max(var(--space-4), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--space-4), env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: var(--space-8);
+}
+.ss-page > * {
+  min-width: 0;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: var(--px);
+  text-underline-offset: 3px;
+}
+p {
+  margin: 0;
+}
+.ss-prose {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 34em;
+}
+.ss-section-title {
+  margin: 0;
+  font: 700 32px/1.05 var(--font-redaction-50);
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ss-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Components (from the design system) ---- */
+:root {
+  /* the seeded pixel-decay strip, 96 x 8 fat pixels */
+  --ss-decay: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 8' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='1' height='1'/%3E%3Crect x='1' y='0' width='1' height='1'/%3E%3Crect x='2' y='0' width='1' height='1'/%3E%3Crect x='3' y='0' width='1' height='1'/%3E%3Crect x='4' y='0' width='1' height='1'/%3E%3Crect x='5' y='0' width='1' height='1'/%3E%3Crect x='6' y='0' width='1' height='1'/%3E%3Crect x='7' y='0' width='1' height='1'/%3E%3Crect x='8' y='0' width='1' height='1'/%3E%3Crect x='9' y='0' width='1' height='1'/%3E%3Crect x='10' y='0' width='1' height='1'/%3E%3Crect x='11' y='0' width='1' height='1'/%3E%3Crect x='12' y='0' width='1' height='1'/%3E%3Crect x='13' y='0' width='1' height='1'/%3E%3Crect x='14' y='0' width='1' height='1'/%3E%3Crect x='15' y='0' width='1' height='1'/%3E%3Crect x='16' y='0' width='1' height='1'/%3E%3Crect x='17' y='0' width='1' height='1'/%3E%3Crect x='18' y='0' width='1' height='1'/%3E%3Crect x='19' y='0' width='1' height='1'/%3E%3Crect x='21' y='0' width='1' height='1'/%3E%3Crect x='22' y='0' width='1' height='1'/%3E%3Crect x='23' y='0' width='1' height='1'/%3E%3Crect x='24' y='0' width='1' height='1'/%3E%3Crect x='25' y='0' width='1' height='1'/%3E%3Crect x='26' y='0' width='1' height='1'/%3E%3Crect x='28' y='0' width='1' height='1'/%3E%3Crect x='29' y='0' width='1' height='1'/%3E%3Crect x='30' y='0' width='1' height='1'/%3E%3Crect x='31' y='0' width='1' height='1'/%3E%3Crect x='33' y='0' width='1' height='1'/%3E%3Crect x='34' y='0' width='1' height='1'/%3E%3Crect x='35' y='0' width='1' height='1'/%3E%3Crect x='36' y='0' width='1' height='1'/%3E%3Crect x='37' y='0' width='1' height='1'/%3E%3Crect x='39' y='0' width='1' height='1'/%3E%3Crect x='40' y='0' width='1' height='1'/%3E%3Crect x='41' y='0' width='1' height='1'/%3E%3Crect x='42' y='0' width='1' height='1'/%3E%3Crect x='43' y='0' width='1' height='1'/%3E%3Crect x='44' y='0' width='1' height='1'/%3E%3Crect x='45' y='0' width='1' height='1'/%3E%3Crect x='46' y='0' width='1' height='1'/%3E%3Crect x='47' y='0' width='1' height='1'/%3E%3Crect x='48' y='0' width='1' height='1'/%3E%3Crect x='49' y='0' width='1' height='1'/%3E%3Crect x='50' y='0' width='1' height='1'/%3E%3Crect x='51' y='0' width='1' height='1'/%3E%3Crect x='52' y='0' width='1' height='1'/%3E%3Crect x='53' y='0' width='1' height='1'/%3E%3Crect x='55' y='0' width='1' height='1'/%3E%3Crect x='56' y='0' width='1' height='1'/%3E%3Crect x='57' y='0' width='1' height='1'/%3E%3Crect x='58' y='0' width='1' height='1'/%3E%3Crect x='59' y='0' width='1' height='1'/%3E%3Crect x='60' y='0' width='1' height='1'/%3E%3Crect x='61' y='0' width='1' height='1'/%3E%3Crect x='64' y='0' width='1' height='1'/%3E%3Crect x='65' y='0' width='1' height='1'/%3E%3Crect x='66' y='0' width='1' height='1'/%3E%3Crect x='67' y='0' width='1' height='1'/%3E%3Crect x='68' y='0' width='1' height='1'/%3E%3Crect x='69' y='0' width='1' height='1'/%3E%3Crect x='70' y='0' width='1' height='1'/%3E%3Crect x='71' y='0' width='1' height='1'/%3E%3Crect x='72' y='0' width='1' height='1'/%3E%3Crect x='73' y='0' width='1' height='1'/%3E%3Crect x='74' y='0' width='1' height='1'/%3E%3Crect x='75' y='0' width='1' height='1'/%3E%3Crect x='76' y='0' width='1' height='1'/%3E%3Crect x='77' y='0' width='1' height='1'/%3E%3Crect x='78' y='0' width='1' height='1'/%3E%3Crect x='79' y='0' width='1' height='1'/%3E%3Crect x='80' y='0' width='1' height='1'/%3E%3Crect x='81' y='0' width='1' height='1'/%3E%3Crect x='82' y='0' width='1' height='1'/%3E%3Crect x='83' y='0' width='1' height='1'/%3E%3Crect x='84' y='0' width='1' height='1'/%3E%3Crect x='85' y='0' width='1' height='1'/%3E%3Crect x='86' y='0' width='1' height='1'/%3E%3Crect x='87' y='0' width='1' height='1'/%3E%3Crect x='88' y='0' width='1' height='1'/%3E%3Crect x='90' y='0' width='1' height='1'/%3E%3Crect x='91' y='0' width='1' height='1'/%3E%3Crect x='92' y='0' width='1' height='1'/%3E%3Crect x='93' y='0' width='1' height='1'/%3E%3Crect x='94' y='0' width='1' height='1'/%3E%3Crect x='95' y='0' width='1' height='1'/%3E%3Crect x='0' y='1' width='1' height='1'/%3E%3Crect x='2' y='1' width='1' height='1'/%3E%3Crect x='5' y='1' width='1' height='1'/%3E%3Crect x='8' y='1' width='1' height='1'/%3E%3Crect x='11' y='1' width='1' height='1'/%3E%3Crect x='12' y='1' width='1' height='1'/%3E%3Crect x='13' y='1' width='1' height='1'/%3E%3Crect x='15' y='1' width='1' height='1'/%3E%3Crect x='16' y='1' width='1' height='1'/%3E%3Crect x='17' y='1' width='1' height='1'/%3E%3Crect x='18' y='1' width='1' height='1'/%3E%3Crect x='19' y='1' width='1' height='1'/%3E%3Crect x='20' y='1' width='1' height='1'/%3E%3Crect x='21' y='1' width='1' height='1'/%3E%3Crect x='22' y='1' width='1' height='1'/%3E%3Crect x='23' y='1' width='1' height='1'/%3E%3Crect x='25' y='1' width='1' height='1'/%3E%3Crect x='27' y='1' width='1' height='1'/%3E%3Crect x='29' y='1' width='1' height='1'/%3E%3Crect x='30' y='1' width='1' height='1'/%3E%3Crect x='31' y='1' width='1' height='1'/%3E%3Crect x='33' y='1' width='1' height='1'/%3E%3Crect x='34' y='1' width='1' height='1'/%3E%3Crect x='35' y='1' width='1' height='1'/%3E%3Crect x='38' y='1' width='1' height='1'/%3E%3Crect x='39' y='1' width='1' height='1'/%3E%3Crect x='41' y='1' width='1' height='1'/%3E%3Crect x='42' y='1' width='1' height='1'/%3E%3Crect x='45' y='1' width='1' height='1'/%3E%3Crect x='46' y='1' width='1' height='1'/%3E%3Crect x='48' y='1' width='1' height='1'/%3E%3Crect x='49' y='1' width='1' height='1'/%3E%3Crect x='50' y='1' width='1' height='1'/%3E%3Crect x='51' y='1' width='1' height='1'/%3E%3Crect x='52' y='1' width='1' height='1'/%3E%3Crect x='53' y='1' width='1' height='1'/%3E%3Crect x='54' y='1' width='1' height='1'/%3E%3Crect x='57' y='1' width='1' height='1'/%3E%3Crect x='59' y='1' width='1' height='1'/%3E%3Crect x='62' y='1' width='1' height='1'/%3E%3Crect x='63' y='1' width='1' height='1'/%3E%3Crect x='64' y='1' width='1' height='1'/%3E%3Crect x='65' y='1' width='1' height='1'/%3E%3Crect x='66' y='1' width='1' height='1'/%3E%3Crect x='67' y='1' width='1' height='1'/%3E%3Crect x='68' y='1' width='1' height='1'/%3E%3Crect x='69' y='1' width='1' height='1'/%3E%3Crect x='70' y='1' width='1' height='1'/%3E%3Crect x='71' y='1' width='1' height='1'/%3E%3Crect x='72' y='1' width='1' height='1'/%3E%3Crect x='73' y='1' width='1' height='1'/%3E%3Crect x='76' y='1' width='1' height='1'/%3E%3Crect x='77' y='1' width='1' height='1'/%3E%3Crect x='78' y='1' width='1' height='1'/%3E%3Crect x='79' y='1' width='1' height='1'/%3E%3Crect x='80' y='1' width='1' height='1'/%3E%3Crect x='82' y='1' width='1' height='1'/%3E%3Crect x='83' y='1' width='1' height='1'/%3E%3Crect x='84' y='1' width='1' height='1'/%3E%3Crect x='85' y='1' width='1' height='1'/%3E%3Crect x='86' y='1' width='1' height='1'/%3E%3Crect x='87' y='1' width='1' height='1'/%3E%3Crect x='88' y='1' width='1' height='1'/%3E%3Crect x='91' y='1' width='1' height='1'/%3E%3Crect x='93' y='1' width='1' height='1'/%3E%3Crect x='94' y='1' width='1' height='1'/%3E%3Crect x='0' y='2' width='1' height='1'/%3E%3Crect x='1' y='2' width='1' height='1'/%3E%3Crect x='2' y='2' width='1' height='1'/%3E%3Crect x='4' y='2' width='1' height='1'/%3E%3Crect x='5' y='2' width='1' height='1'/%3E%3Crect x='7' y='2' width='1' height='1'/%3E%3Crect x='8' y='2' width='1' height='1'/%3E%3Crect x='9' y='2' width='1' height='1'/%3E%3Crect x='10' y='2' width='1' height='1'/%3E%3Crect x='12' y='2' width='1' height='1'/%3E%3Crect x='13' y='2' width='1' height='1'/%3E%3Crect x='14' y='2' width='1' height='1'/%3E%3Crect x='15' y='2' width='1' height='1'/%3E%3Crect x='16' y='2' width='1' height='1'/%3E%3Crect x='20' y='2' width='1' height='1'/%3E%3Crect x='24' y='2' width='1' height='1'/%3E%3Crect x='26' y='2' width='1' height='1'/%3E%3Crect x='28' y='2' width='1' height='1'/%3E%3Crect x='29' y='2' width='1' height='1'/%3E%3Crect x='30' y='2' width='1' height='1'/%3E%3Crect x='32' y='2' width='1' height='1'/%3E%3Crect x='33' y='2' width='1' height='1'/%3E%3Crect x='34' y='2' width='1' height='1'/%3E%3Crect x='35' y='2' width='1' height='1'/%3E%3Crect x='37' y='2' width='1' height='1'/%3E%3Crect x='39' y='2' width='1' height='1'/%3E%3Crect x='40' y='2' width='1' height='1'/%3E%3Crect x='41' y='2' width='1' height='1'/%3E%3Crect x='42' y='2' width='1' height='1'/%3E%3Crect x='43' y='2' width='1' height='1'/%3E%3Crect x='44' y='2' width='1' height='1'/%3E%3Crect x='46' y='2' width='1' height='1'/%3E%3Crect x='47' y='2' width='1' height='1'/%3E%3Crect x='48' y='2' width='1' height='1'/%3E%3Crect x='51' y='2' width='1' height='1'/%3E%3Crect x='52' y='2' width='1' height='1'/%3E%3Crect x='53' y='2' width='1' height='1'/%3E%3Crect x='54' y='2' width='1' height='1'/%3E%3Crect x='55' y='2' width='1' height='1'/%3E%3Crect x='56' y='2' width='1' height='1'/%3E%3Crect x='59' y='2' width='1' height='1'/%3E%3Crect x='60' y='2' width='1' height='1'/%3E%3Crect x='62' y='2' width='1' height='1'/%3E%3Crect x='63' y='2' width='1' height='1'/%3E%3Crect x='64' y='2' width='1' height='1'/%3E%3Crect x='65' y='2' width='1' height='1'/%3E%3Crect x='66' y='2' width='1' height='1'/%3E%3Crect x='67' y='2' width='1' height='1'/%3E%3Crect x='69' y='2' width='1' height='1'/%3E%3Crect x='70' y='2' width='1' height='1'/%3E%3Crect x='72' y='2' width='1' height='1'/%3E%3Crect x='73' y='2' width='1' height='1'/%3E%3Crect x='74' y='2' width='1' height='1'/%3E%3Crect x='77' y='2' width='1' height='1'/%3E%3Crect x='78' y='2' width='1' height='1'/%3E%3Crect x='81' y='2' width='1' height='1'/%3E%3Crect x='84' y='2' width='1' height='1'/%3E%3Crect x='85' y='2' width='1' height='1'/%3E%3Crect x='86' y='2' width='1' height='1'/%3E%3Crect x='87' y='2' width='1' height='1'/%3E%3Crect x='88' y='2' width='1' height='1'/%3E%3Crect x='89' y='2' width='1' height='1'/%3E%3Crect x='92' y='2' width='1' height='1'/%3E%3Crect x='93' y='2' width='1' height='1'/%3E%3Crect x='94' y='2' width='1' height='1'/%3E%3Crect x='95' y='2' width='1' height='1'/%3E%3Crect x='4' y='3' width='1' height='1'/%3E%3Crect x='5' y='3' width='1' height='1'/%3E%3Crect x='7' y='3' width='1' height='1'/%3E%3Crect x='12' y='3' width='1' height='1'/%3E%3Crect x='14' y='3' width='1' height='1'/%3E%3Crect x='15' y='3' width='1' height='1'/%3E%3Crect x='16' y='3' width='1' height='1'/%3E%3Crect x='21' y='3' width='1' height='1'/%3E%3Crect x='24' y='3' width='1' height='1'/%3E%3Crect x='27' y='3' width='1' height='1'/%3E%3Crect x='28' y='3' width='1' height='1'/%3E%3Crect x='29' y='3' width='1' height='1'/%3E%3Crect x='31' y='3' width='1' height='1'/%3E%3Crect x='32' y='3' width='1' height='1'/%3E%3Crect x='38' y='3' width='1' height='1'/%3E%3Crect x='40' y='3' width='1' height='1'/%3E%3Crect x='41' y='3' width='1' height='1'/%3E%3Crect x='43' y='3' width='1' height='1'/%3E%3Crect x='44' y='3' width='1' height='1'/%3E%3Crect x='45' y='3' width='1' height='1'/%3E%3Crect x='46' y='3' width='1' height='1'/%3E%3Crect x='47' y='3' width='1' height='1'/%3E%3Crect x='49' y='3' width='1' height='1'/%3E%3Crect x='50' y='3' width='1' height='1'/%3E%3Crect x='51' y='3' width='1' height='1'/%3E%3Crect x='53' y='3' width='1' height='1'/%3E%3Crect x='54' y='3' width='1' height='1'/%3E%3Crect x='56' y='3' width='1' height='1'/%3E%3Crect x='57' y='3' width='1' height='1'/%3E%3Crect x='58' y='3' width='1' height='1'/%3E%3Crect x='59' y='3' width='1' height='1'/%3E%3Crect x='60' y='3' width='1' height='1'/%3E%3Crect x='61' y='3' width='1' height='1'/%3E%3Crect x='65' y='3' width='1' height='1'/%3E%3Crect x='66' y='3' width='1' height='1'/%3E%3Crect x='68' y='3' width='1' height='1'/%3E%3Crect x='74' y='3' width='1' height='1'/%3E%3Crect x='78' y='3' width='1' height='1'/%3E%3Crect x='81' y='3' width='1' height='1'/%3E%3Crect x='85' y='3' width='1' height='1'/%3E%3Crect x='86' y='3' width='1' height='1'/%3E%3Crect x='89' y='3' width='1' height='1'/%3E%3Crect x='90' y='3' width='1' height='1'/%3E%3Crect x='94' y='3' width='1' height='1'/%3E%3Crect x='0' y='4' width='1' height='1'/%3E%3Crect x='1' y='4' width='1' height='1'/%3E%3Crect x='2' y='4' width='1' height='1'/%3E%3Crect x='4' y='4' width='1' height='1'/%3E%3Crect x='5' y='4' width='1' height='1'/%3E%3Crect x='8' y='4' width='1' height='1'/%3E%3Crect x='9' y='4' width='1' height='1'/%3E%3Crect x='10' y='4' width='1' height='1'/%3E%3Crect x='14' y='4' width='1' height='1'/%3E%3Crect x='15' y='4' width='1' height='1'/%3E%3Crect x='16' y='4' width='1' height='1'/%3E%3Crect x='17' y='4' width='1' height='1'/%3E%3Crect x='18' y='4' width='1' height='1'/%3E%3Crect x='19' y='4' width='1' height='1'/%3E%3Crect x='21' y='4' width='1' height='1'/%3E%3Crect x='22' y='4' width='1' height='1'/%3E%3Crect x='24' y='4' width='1' height='1'/%3E%3Crect x='26' y='4' width='1' height='1'/%3E%3Crect x='27' y='4' width='1' height='1'/%3E%3Crect x='29' y='4' width='1' height='1'/%3E%3Crect x='31' y='4' width='1' height='1'/%3E%3Crect x='35' y='4' width='1' height='1'/%3E%3Crect x='41' y='4' width='1' height='1'/%3E%3Crect x='42' y='4' width='1' height='1'/%3E%3Crect x='48' y='4' width='1' height='1'/%3E%3Crect x='51' y='4' width='1' height='1'/%3E%3Crect x='55' y='4' width='1' height='1'/%3E%3Crect x='58' y='4' width='1' height='1'/%3E%3Crect x='59' y='4' width='1' height='1'/%3E%3Crect x='61' y='4' width='1' height='1'/%3E%3Crect x='66' y='4' width='1' height='1'/%3E%3Crect x='68' y='4' width='1' height='1'/%3E%3Crect x='76' y='4' width='1' height='1'/%3E%3Crect x='78' y='4' width='1' height='1'/%3E%3Crect x='82' y='4' width='1' height='1'/%3E%3Crect x='86' y='4' width='1' height='1'/%3E%3Crect x='88' y='4' width='1' height='1'/%3E%3Crect x='90' y='4' width='1' height='1'/%3E%3Crect x='92' y='4' width='1' height='1'/%3E%3Crect x='93' y='4' width='1' height='1'/%3E%3Crect x='95' y='4' width='1' height='1'/%3E%3Crect x='1' y='5' width='1' height='1'/%3E%3Crect x='18' y='5' width='1' height='1'/%3E%3Crect x='25' y='5' width='1' height='1'/%3E%3Crect x='29' y='5' width='1' height='1'/%3E%3Crect x='30' y='5' width='1' height='1'/%3E%3Crect x='35' y='5' width='1' height='1'/%3E%3Crect x='40' y='5' width='1' height='1'/%3E%3Crect x='42' y='5' width='1' height='1'/%3E%3Crect x='51' y='5' width='1' height='1'/%3E%3Crect x='53' y='5' width='1' height='1'/%3E%3Crect x='56' y='5' width='1' height='1'/%3E%3Crect x='60' y='5' width='1' height='1'/%3E%3Crect x='73' y='5' width='1' height='1'/%3E%3Crect x='80' y='5' width='1' height='1'/%3E%3Crect x='81' y='5' width='1' height='1'/%3E%3Crect x='86' y='5' width='1' height='1'/%3E%3Crect x='90' y='5' width='1' height='1'/%3E%3Crect x='92' y='5' width='1' height='1'/%3E%3Crect x='44' y='6' width='1' height='1'/%3E%3Crect x='62' y='6' width='1' height='1'/%3E%3Crect x='73' y='6' width='1' height='1'/%3E%3Crect x='74' y='6' width='1' height='1'/%3E%3Crect x='79' y='6' width='1' height='1'/%3E%3Crect x='90' y='6' width='1' height='1'/%3E%3Crect x='93' y='6' width='1' height='1'/%3E%3C/svg%3E");
+}
+
+/* ---- Noise: the pixel ornaments. Everything is drawn in fat pixels (--px). ---- */
+
+/* a dithered rule: a 2px checkerboard in rig */
+.ss-dither {
+  height: calc(var(--px) * 3);
+  background: conic-gradient(var(--rig) 25%, transparent 0 50%, var(--rig) 0 75%, transparent 0) 0
+    0 / calc(var(--px) * 2) calc(var(--px) * 2);
+  image-rendering: pixelated;
+}
+/* a band of pixels eroding downward; the pattern comes from the seed "spite-store" */
+.ss-decay {
+  height: calc(var(--px) * 8);
+  background: var(--ink);
+  -webkit-mask: var(--ss-decay) 0 0 / calc(var(--px) * 96) 100% repeat-x;
+  mask: var(--ss-decay) 0 0 / calc(var(--px) * 96) 100% repeat-x;
+}
+.ss-decay--signal {
+  background: var(--signal);
+}
+.ss-decay--up {
+  transform: scaleY(-1);
+}
+/* scanlines over anything */
+.ss-scan {
+  background-image: repeating-linear-gradient(var(--scan) 0 1px, transparent 1px 3px);
+}
+/* misregistered print: pink left, blue right, ink on top */
+.ss-misreg {
+  text-shadow:
+    calc(-1 * var(--px)) 0 var(--signal),
+    var(--px) 0 var(--phase);
+}
+/* a sliced glitch: the element's data-text is redrawn, sheared sideways, in one band */
+.ss-glitch {
+  position: relative;
+  display: inline-block;
+}
+.ss-glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  background: var(--stage-raised);
+  clip-path: inset(46% 0 30% 0);
+  transform: translateX(calc(var(--px) * 5));
+  text-shadow: calc(-1 * var(--px) * 2) 0 var(--signal);
+  pointer-events: none;
+}
+
+/* ---- Placard: the title card that announces the scene ---- */
+.ss-placard {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background-color: var(--stage-raised);
+  background-image: repeating-linear-gradient(var(--scan) 0 1px, transparent 1px 3px);
+  border: var(--frame) solid var(--ink);
+  border-radius: var(--radius-0);
+}
+.ss-placard__scene {
+  font: 400 11px/16px var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.ss-placard__title {
+  margin: 0;
+  font-family: var(--font-spectacle);
+  font-weight: 400;
+  font-size: clamp(44px, 10vw, 96px);
+  line-height: 0.92;
+  text-wrap: balance;
+  text-shadow:
+    calc(-1 * var(--px)) 0 var(--signal),
+    var(--px) 0 var(--phase);
+}
+.ss-placard__lede {
+  margin: 0;
+  font: italic 400 22px/31px var(--font-redaction);
+  max-width: 34em;
+}
+/* the placard's bottom edge rots away into pixels */
+.ss-placard--rotting {
+  border-bottom: 0;
+  padding-bottom: calc(var(--space-6) + var(--px) * 8);
+}
+.ss-placard--rotting::after {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--frame));
+  right: calc(-1 * var(--frame));
+  bottom: calc(-1 * var(--px) * 8);
+  height: calc(var(--px) * 8);
+  background: var(--ink);
+  -webkit-mask: var(--ss-decay) 0 0 / calc(var(--px) * 96) 100% repeat-x;
+  mask: var(--ss-decay) 0 0 / calc(var(--px) * 96) 100% repeat-x;
+}
+
+/* ---- Apparatus: the performance's settings, printed dot-matrix ---- */
+.ss-apparatus {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+  padding: calc(var(--space-4) + var(--px) * 2) 0;
+  /* a dithered rule above and below: one 2px checker row each, drawn as backgrounds */
+  background:
+    conic-gradient(var(--rig) 25%, transparent 0 50%, var(--rig) 0 75%, transparent 0) top left /
+      calc(var(--px) * 2) calc(var(--px) * 2) repeat-x,
+    conic-gradient(var(--rig) 25%, transparent 0 50%, var(--rig) 0 75%, transparent 0) bottom left /
+      calc(var(--px) * 2) calc(var(--px) * 2) repeat-x;
+}
+.ss-apparatus dt {
+  font: 400 11px/24px var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.ss-apparatus dd {
+  margin: 0;
+  font: 700 18px/24px var(--font-matrix);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ss-apparatus .ss-hash {
+  font: 400 13px/24px var(--font-mono);
+  text-transform: none;
+  color: var(--phase);
+}
+
+/* ---- Ticket: buttons and downloads as torn admission stubs ---- */
+.ss-ticket {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-4);
+  font: 700 20px/1 var(--font-redaction-100);
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--stage-raised);
+  border: var(--frame) solid var(--ink);
+  border-radius: var(--radius-0);
+  box-shadow:
+    var(--px) var(--px) 0 0 var(--phase),
+    calc(-1 * var(--px)) calc(-1 * var(--px)) 0 0 var(--signal);
+  cursor: pointer;
+}
+.ss-ticket__stub {
+  font: 400 11px/16px var(--font-mono);
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
+  padding-left: var(--space-2);
+  border-left: calc(var(--px)) dashed var(--rig);
+}
+.ss-ticket--lit {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+.ss-ticket--lit .ss-ticket__stub {
+  color: var(--on-signal);
+  border-left-color: var(--on-signal);
+}
+.ss-ticket:hover {
+  background: var(--ink);
+  color: var(--stage-raised);
+  box-shadow:
+    calc(var(--px) * 3) 0 0 0 var(--phase),
+    calc(-1 * var(--px) * 3) 0 0 0 var(--signal);
+}
+.ss-ticket:hover .ss-ticket__stub {
+  color: var(--stage-raised);
+  border-left-color: var(--stage-raised);
+}
+.ss-ticket:disabled,
+.ss-ticket[aria-disabled='true'] {
+  cursor: not-allowed;
+  color: var(--ink-muted);
+  background:
+    conic-gradient(var(--scan) 25%, transparent 0 50%, var(--scan) 0 75%, transparent 0) 0 0 /
+      calc(var(--px) * 2) calc(var(--px) * 2),
+    var(--stage);
+  border-style: dashed;
+  box-shadow: none;
+}
+
+/* ---- Stage direction: the mechanism narrating itself ---- */
+.ss-direction {
+  margin: 0;
+  font: 400 13px/20px var(--font-mono);
+  color: var(--phase);
+  overflow-wrap: anywhere;
+}
+.ss-direction::before {
+  content: '// ';
+}
+.ss-direction--block {
+  padding-left: var(--space-4);
+  border-left: calc(var(--px) * 2) solid var(--phase);
+  white-space: pre-wrap;
+}
+.ss-direction--block::before {
+  content: none;
+}
+.ss-direction--error {
+  color: var(--blood);
+  border-left-color: var(--blood);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--scan) 0 var(--px),
+    transparent var(--px) calc(var(--px) * 4)
+  );
+}
+
+/* ---- Bill: listings set like a sideshow bill ---- */
+.ss-bill {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: var(--frame) solid var(--ink);
+}
+.ss-bill__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-4);
+  align-items: baseline;
+  padding: var(--space-4) 0;
+  border-bottom: var(--wire) solid var(--rig);
+}
+.ss-bill__title {
+  font: 400 40px/1 var(--font-spectacle);
+  color: var(--ink);
+  text-decoration: none;
+}
+.ss-bill__title:hover {
+  text-shadow:
+    calc(-1 * var(--px)) 0 var(--signal),
+    var(--px) 0 var(--phase);
+}
+.ss-bill__tout {
+  font: 400 26px/1.1 var(--font-tout);
+  color: var(--phase);
+}
+.ss-bill__meta {
+  grid-column: 1 / -1;
+  font: 400 13px/20px var(--font-mono);
+  color: var(--ink-muted);
+}
+.ss-bill__item--current {
+  background: var(--signal);
+  padding-inline: var(--space-4);
+}
+.ss-bill__item--current .ss-bill__title,
+.ss-bill__item--current .ss-bill__meta,
+.ss-bill__item--current .ss-bill__tout {
+  color: var(--on-signal);
+}
+
+/* ---- Marquee: the site header, a signal that keeps breaking up ---- */
+.ss-marquee {
+  padding-top: var(--space-4);
+}
+.ss-marquee__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  padding: var(--space-3) 0;
+  border-top: var(--frame) solid var(--ink);
+}
+.ss-marquee__name {
+  font: 700 24px/1 var(--font-redaction-100);
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+  text-shadow:
+    calc(-1 * var(--px)) 0 var(--signal),
+    var(--px) 0 var(--phase);
+}
+.ss-marquee__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font: 400 11px/16px var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ss-marquee__nav a {
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+.ss-marquee__nav a:hover,
+.ss-marquee__nav a[aria-current='page'] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: var(--px);
+}
+
+/* ---- Track pages: the parts of a track page the components don't cover ---- */
+/* The native player, framed rather than restyled; color-scheme makes its controls follow the theme. */
+.ss-recording {
+  padding: var(--space-3);
+  background: var(--stage-raised);
+  border: var(--frame) solid var(--ink);
+}
+.ss-recording audio {
+  display: block;
+  width: 100%;
+}
+.ss-download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.ss-download__note {
+  font: 400 13px/20px var(--font-mono);
+  color: var(--ink-muted);
+}
+.ss-credits__name {
+  font: 400 18px/28px var(--font-redaction);
+  color: var(--ink);
+}
+
+/* ---- <spite-player>, themed only through its public API (packages/player/README.md): custom
+   properties and shadow parts. ::part() can't reach inside a part, so these rules restate the
+   ss- component each one mirrors instead of reusing its class. ---- */
+spite-player {
+  --spite-accent: var(--signal);
+  --spite-on-accent: var(--on-signal);
+  --spite-ink: var(--ink);
+  --spite-band: var(--scan);
+  --spite-pending: var(--ink-muted);
+  --spite-skipped: var(--stage-raised);
+  --spite-error: var(--blood);
+  --spite-lane-font: 400 11px var(--font-mono);
+  display: block;
+  color: var(--ink);
+  font: 400 13px/20px var(--font-mono);
+}
+spite-player::part(controls) {
+  gap: var(--space-3);
+}
+/* Ticket */
+spite-player::part(play),
+spite-player::part(reroll),
+spite-player::part(copy) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  font: 700 20px/1 var(--font-redaction-100);
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--stage-raised);
+  border: var(--frame) solid var(--ink);
+  border-radius: var(--radius-0);
+  box-shadow:
+    var(--px) var(--px) 0 0 var(--phase),
+    calc(-1 * var(--px)) calc(-1 * var(--px)) 0 0 var(--signal);
+  cursor: pointer;
+}
+/* Ticket, lit: the page's one primary action */
+spite-player::part(play) {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+spite-player::part(play):hover,
+spite-player::part(reroll):hover,
+spite-player::part(copy):hover {
+  background: var(--ink);
+  color: var(--stage-raised);
+  box-shadow:
+    calc(var(--px) * 3) 0 0 0 var(--phase),
+    calc(-1 * var(--px) * 3) 0 0 0 var(--signal);
+}
+spite-player::part(play):disabled {
+  cursor: not-allowed;
+  color: var(--ink-muted);
+  background: var(--stage);
+  border-style: dashed;
+  box-shadow: none;
+}
+/* Apparatus readouts */
+spite-player::part(seed),
+spite-player::part(bars) {
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  font: 700 18px/24px var(--font-matrix);
+  color: var(--ink);
+  background: var(--stage-raised);
+  border: var(--wire) solid var(--rig);
+  border-radius: var(--radius-0);
+}
+spite-player::part(seed) {
+  width: 13ch;
+}
+spite-player::part(time) {
+  font: 700 18px/24px var(--font-matrix);
+  font-variant-numeric: tabular-nums;
+}
+spite-player::part(late-label) {
+  font: 400 11px/16px var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+spite-player::part(scrub) {
+  accent-color: var(--signal);
+  margin: var(--space-4) 0 var(--space-2);
+}
+spite-player::part(lanes) {
+  image-rendering: pixelated;
+  border-block: var(--wire) solid var(--rig);
+}

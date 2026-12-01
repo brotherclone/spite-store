@@ -82,10 +82,12 @@ export function renderTrackPage(input: TrackPageInput): string {
     credits.length === 0
       ? ''
       : `
-    <h2>Credits</h2>
-    <ul class="credits">
-${credits.map((c) => `      <li><span class="name">${e(c.name)}</span> <span class="role">${e(c.role)}</span></li>`).join('\n')}
-    </ul>`;
+      <section class="ss-prose" aria-labelledby="credits">
+        <h2 class="ss-section-title" id="credits">Credits</h2>
+        <ul class="ss-bill ss-credits">
+${credits.map((c) => `          <li class="ss-bill__item"><span class="ss-credits__name">${e(c.name)}</span> <span class="ss-bill__meta">${e(c.role)}</span></li>`).join('\n')}
+        </ul>
+      </section>`;
 
   return `<!doctype html>
 <html lang="en">
@@ -93,84 +95,48 @@ ${credits.map((c) => `      <li><span class="name">${e(c.name)}</span> <span cla
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 ${head.join('\n')}
-    <style>
-      body {
-        font: 15px system-ui, sans-serif;
-        max-width: 640px;
-        margin: 40px auto;
-        padding: 0 16px;
-        color: #222;
-        background: #fff;
-      }
-      h1 {
-        font-size: 20px;
-        margin: 0 0 4px;
-      }
-      h2 {
-        font-size: 15px;
-        margin: 28px 0 8px;
-      }
-      p {
-        color: #666;
-        margin: 0 0 20px;
-      }
-      a {
-        color: inherit;
-      }
-      dl {
-        display: grid;
-        grid-template-columns: max-content 1fr;
-        gap: 4px 16px;
-        margin: 0 0 20px;
-      }
-      dt {
-        color: #666;
-      }
-      dd {
-        margin: 0;
-        overflow-wrap: anywhere;
-      }
-      audio {
-        width: 100%;
-        margin: 0 0 12px;
-      }
-      .credits {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-      }
-      .credits li {
-        margin: 0 0 4px;
-      }
-      .role {
-        color: #666;
-      }
-    </style>
+    <link rel="stylesheet" href="https://use.typekit.net/rvi4wpc.css" />
+    <link rel="stylesheet" href="/styles/spite.css" />
   </head>
   <body>
-    <h1>${e(track.title)}</h1>
-    <p>${e(pieceTitle)}</p>
-    <dl>
-      <dt>Version</dt>
-      <dd>${e(label)}</dd>
-      <dt>Seed</dt>
-      <dd>${e(track.seed)}</dd>
-      <dt>Length</dt>
-      <dd>${track.bars} bars · ${length}</dd>
-    </dl>
-    <audio controls preload="metadata">
-      <source src="${e(audioPath)}" type="audio/flac" />
-    </audio>
-    <p>
-      <a href="${e(audioPath)}" download="${e(fileName)}">Download</a>
-      (24-bit, 48 kHz FLAC)
-    </p>
-    <h2>Hear it play live</h2>
-    <p>
-      ${e(pieceTitle)} plays differently every time.
-      <a href="${e(live)}">This link starts the live piece from this track's performance</a>,
-      and reroll goes on from there.
-    </p>${creditList}
+    <div class="ss-page">
+      <header class="ss-marquee">
+        <div class="ss-decay ss-decay--up" aria-hidden="true"></div>
+        <div class="ss-marquee__bar">
+          <a class="ss-marquee__name" href="/">Spite Store</a>
+        </div>
+      </header>
+      <section class="ss-placard ss-placard--rotting" aria-labelledby="track-title">
+        <span class="ss-placard__scene">A recorded performance</span>
+        <h1 class="ss-placard__title" id="track-title">${e(track.title)}</h1>
+        <p class="ss-placard__lede">${e(pieceTitle)}</p>
+      </section>
+      <dl class="ss-apparatus">
+        <dt>Version</dt>
+        <dd>${e(label)}</dd>
+        <dt>Seed</dt>
+        <dd>${e(track.seed)}</dd>
+        <dt>Length</dt>
+        <dd>${track.bars} bars · ${length}</dd>
+      </dl>
+      <div class="ss-recording">
+        <audio controls preload="metadata">
+          <source src="${e(audioPath)}" type="audio/flac" />
+        </audio>
+      </div>
+      <p class="ss-download">
+        <a class="ss-ticket ss-ticket--lit" href="${e(audioPath)}" download="${e(fileName)}">Download <span class="ss-ticket__stub">FLAC 24/48</span></a>
+        <span class="ss-download__note">24-bit, 48 kHz FLAC</span>
+      </p>
+      <section class="ss-prose" aria-labelledby="live">
+        <h2 class="ss-section-title" id="live">Hear it play live</h2>
+        <p>
+          ${e(pieceTitle)} plays differently every time.
+          <a href="${e(live)}">This link starts the live piece from this track's performance</a>,
+          and reroll goes on from there.
+        </p>
+      </section>${creditList}
+    </div>
   </body>
 </html>
 `;

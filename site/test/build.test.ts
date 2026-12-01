@@ -76,6 +76,16 @@ describe('production build', () => {
     expect(walk(out).filter((f) => AUDIO.test(f))).toEqual([]);
   });
 
+  it('links the shared stylesheet and the font kit from the player page, and emits the stylesheet', () => {
+    const html = readFileSync(join(out, 'index.html'), 'utf8');
+    expect(html).toContain('<link rel="stylesheet" href="/styles/spite.css"');
+    expect(html).toContain('<link rel="stylesheet" href="https://use.typekit.net/rvi4wpc.css"');
+    expect(html).not.toMatch(/<style[\s>]/);
+    expect(readFileSync(join(out, 'styles/spite.css'), 'utf8')).toBe(
+      readFileSync(join(site, 'public/styles/spite.css'), 'utf8'),
+    );
+  });
+
   it('opens on The River Forgets to Answer by default', () => {
     const js = walk(out)
       .filter((f) => f.endsWith('.js'))
@@ -167,7 +177,7 @@ describe('track pages', () => {
       'pieces/river/tracks/first-light/index.html',
     ]);
     const page = String(files.get('pieces/river/tracks/first-light/index.html'));
-    expect(page).toContain('<h1>First Light</h1>');
+    expect(page).toMatch(/<h1[^>]*>First Light<\/h1>/);
     expect(page).toContain('The River Forgets to Answer');
     expect(page).toContain('A. Composer');
   });
