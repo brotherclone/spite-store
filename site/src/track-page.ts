@@ -1,3 +1,8 @@
+import { escapeHtml } from './escape.js';
+import { renderShell, siteNav, type NavLink } from './page-shell.js';
+
+export { escapeHtml };
+
 /**
  * A track's page: plain static HTML with no script, rendered by the same function for the build
  * and the dev server. Every value from a release file or manifest goes through `escapeHtml`.
@@ -23,18 +28,13 @@ export interface TrackPageInput {
   credits: readonly { name: string; role: string }[];
   /** The site's absolute origin, e.g. `https://example.test`, for share metadata; none in dev. */
   origin?: string;
+  /** The site navigation; Play and Notes when not given. */
+  nav?: readonly NavLink[];
+  /** The piece's essay, linked from the page when the piece has one. */
+  essay?: { title: string };
 }
 
 const SAMPLE_RATE = 48_000;
-
-export function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 /** `m:ss`, rounded down, for a length in frames at 48 kHz. */
 export function formatDuration(frames: number): string {
@@ -47,7 +47,7 @@ export const trackPath = (pieceId: string, trackId: string) =>
   `/pieces/${pieceId}/tracks/${trackId}/`;
 
 export function renderTrackPage(input: TrackPageInput): string {
-  const { pieceId, pieceTitle, track, label, credits, origin } = input;
+  const { pieceId, pieceTitle, track, label, credits, origin, essay, nav = siteNav([]) } = input;
   const e = escapeHtml;
   const length = formatDuration(track.frames);
   const audioPath = `/stems/${track.audio.slice('sha256:'.length)}.flac`;
@@ -65,8 +65,6 @@ export function renderTrackPage(input: TrackPageInput): string {
   const meta = (property: string, content: string) =>
     `    <meta property="${property}" content="${e(content)}" />`;
   const head = [
-    `    <title>${e(title)}</title>`,
-    `    <meta name="description" content="${e(description)}" />`,
     meta('og:title', `${track.title} · ${pieceTitle}`),
     meta('og:description', description),
     meta('og:type', 'music.song'),
@@ -78,6 +76,11 @@ export function renderTrackPage(input: TrackPageInput): string {
     head.push(meta('og:audio', `${base}${audioPath}`));
     head.push(meta('og:audio:type', 'audio/flac'));
   }
+  const essayLink =
+    essay === undefined
+      ? ''
+      : `
+      <p class="ss-direction">The essay: <a href="/pieces/${e(pieceId)}/">${e(essay.title)}</a></p>`;
   const creditList =
     credits.length === 0
       ? ''
@@ -89,24 +92,12 @@ ${credits.map((c) => `          <li class="ss-bill__item"><span class="ss-credit
         </ul>
       </section>`;
 
-  return `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-${head.join('\n')}
-    <link rel="stylesheet" href="https://use.typekit.net/rvi4wpc.css" />
-    <link rel="stylesheet" href="/styles/spite.css" />
-  </head>
-  <body>
-    <div class="ss-page">
-      <header class="ss-marquee">
-        <div class="ss-decay ss-decay--up" aria-hidden="true"></div>
-        <div class="ss-marquee__bar">
-          <a class="ss-marquee__name" href="/">Spite Store</a>
-        </div>
-      </header>
-      <section class="ss-placard ss-placard--rotting" aria-labelledby="track-title">
+  return renderShell({
+    title,
+    description,
+    headExtra: head,
+    nav,
+    body: `      <section class="ss-placard ss-placard--rotting" aria-labelledby="track-title">
         <span class="ss-placard__scene">A recorded performance</span>
         <h1 class="ss-placard__title" id="track-title">${e(track.title)}</h1>
         <p class="ss-placard__lede">${e(pieceTitle)}</p>
@@ -135,9 +126,6 @@ ${head.join('\n')}
           <a href="${e(live)}">This link starts the live piece from this track's performance</a>,
           and reroll goes on from there.
         </p>
-      </section>${creditList}
-    </div>
-  </body>
-</html>
-`;
+      </section>${essayLink}${creditList}`,
+  });
 }

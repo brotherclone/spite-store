@@ -448,6 +448,80 @@ p {
   color: var(--ink);
 }
 
+/* ---- Editorial pages: Markdown prose (notes, essays, static pages) and the notes bill ---- */
+/* Reading text stays clean: no ornament past the section titles. */
+.ss-article h3,
+.ss-article h4,
+.ss-article h5,
+.ss-article h6 {
+  margin: var(--space-2) 0 0;
+  font: 700 22px/1.2 var(--font-redaction-50);
+}
+.ss-article ul,
+.ss-article ol {
+  margin: 0;
+  padding-left: var(--space-6);
+}
+.ss-article li + li {
+  margin-top: var(--space-1);
+}
+.ss-article blockquote {
+  margin: 0;
+  padding-left: var(--space-4);
+  border-left: calc(var(--px) * 2) solid var(--rig);
+  font-style: italic;
+}
+.ss-article blockquote > * + * {
+  margin-top: var(--space-4);
+}
+.ss-article code {
+  font: 400 0.8em/1 var(--font-mono);
+  padding: 0 var(--space-1);
+  background: var(--stage-raised);
+  border: var(--wire) solid var(--rig);
+}
+.ss-article pre {
+  margin: 0;
+  padding: var(--space-3);
+  overflow-x: auto;
+  background: var(--stage-raised);
+  border: var(--wire) solid var(--rig);
+}
+.ss-article pre code {
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.ss-article a {
+  color: var(--phase);
+}
+.ss-article a:hover {
+  text-decoration-thickness: calc(var(--px) * 2);
+}
+.ss-article hr {
+  width: 100%;
+  height: calc(var(--px) * 3);
+  margin: var(--space-2) 0;
+  border: 0;
+  background: conic-gradient(var(--rig) 25%, transparent 0 50%, var(--rig) 0 75%, transparent 0) 0
+    0 / calc(var(--px) * 2) calc(var(--px) * 2);
+}
+.ss-article table {
+  border-collapse: collapse;
+  font: 400 14px/20px var(--font-mono);
+}
+.ss-article th,
+.ss-article td {
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
+  border-bottom: var(--wire) solid var(--rig);
+  text-align: left;
+}
+.ss-bill__summary {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 /* ---- <spite-player>, themed only through its public API (packages/player/README.md): custom
    properties and shadow parts. ::part() can't reach inside a part, so these rules restate the
    ss- component each one mirrors instead of reusing its class. ---- */

@@ -2,14 +2,29 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { serveDev } from './dev-serve.js';
+import { editorialSite, formatProblems, navFor, type EditorialDirs } from './editorial.js';
 import { trackPages } from './release.js';
+import { injectNav } from './src/page-shell.js';
 
 const repo = join(import.meta.dirname, '..');
 
 /**
+ * The content directories: `pieces/`, `notes/` and `pages/` at the repo root, or wherever
+ * SPITE_PIECES_DIR, SPITE_NOTES_DIR and SPITE_PAGES_DIR point (e.g. a scratch copy for a check).
+ * A directory that doesn't exist has no files.
+ */
+export function contentDirs(): EditorialDirs {
+  return {
+    piecesDir: resolve(repo, process.env.SPITE_PIECES_DIR ?? 'pieces'),
+    notesDir: resolve(repo, process.env.SPITE_NOTES_DIR ?? 'notes'),
+    pagesDir: resolve(repo, process.env.SPITE_PAGES_DIR ?? 'pages'),
+  };
+}
+
+/**
  * Development only: serves /pieces/** and /stems/<hex>.{flac,mp3,json} (from .stems/) by content
- * hash. SPITE_PIECES_DIR and SPITE_STEMS_DIR point it at other directories, e.g. a scratch copy of
- * a piece frozen for a check.
+ * hash, and renders track pages and editorial pages from the current files on every request.
+ * SPITE_STEMS_DIR points it at another stem store, as `contentDirs` does for the content.
  */
 function piecesAndStems(): Plugin {
   return {
@@ -18,10 +33,13 @@ function piecesAndStems(): Plugin {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
-        serveDev(pathname, {
-          piecesDir: resolve(repo, process.env.SPITE_PIECES_DIR ?? 'pieces'),
-          stemsDir: resolve(repo, process.env.SPITE_STEMS_DIR ?? '.stems'),
-        }).then((response) => {
+        // The feed's links use the dev server's own origin.
+        const origin = `http://${req.headers.host ?? 'localhost'}`;
+        serveDev(
+          pathname,
+          { ...contentDirs(), stemsDir: resolve(repo, process.env.SPITE_STEMS_DIR ?? '.stems') },
+          origin,
+        ).then((response) => {
           if (!response) return next();
           res.statusCode = response.status;
           res.setHeader('Content-Type', response.type);
@@ -33,22 +51,39 @@ function piecesAndStems(): Plugin {
 }
 
 /**
+ * Dev and build: fills the `<!-- nav -->` marker in index.html (the player page) with the site
+ * navigation, failing when the marker is missing.
+ */
+export function playerNav(pagesDir?: string): Plugin {
+  return {
+    name: 'spite-player-nav',
+    transformIndexHtml(html) {
+      return injectNav(html, navFor(pagesDir ?? contentDirs().pagesDir));
+    },
+  };
+}
+
+/**
  * Production only: emits every `pieces/<id>/manifest.json`, and its `versions.json` when the piece
  * has been frozen, byte for byte, at the same paths, and a page at
  * `pieces/<id>/tracks/<track-id>/index.html` for every track in its `release.json`. An invalid
  * `release.json` fails the build. Pack files, READMEs, release files and audio stay out of the
  * build; stems, track audio and frozen manifests come from the stem store (see vercel.json).
- * `origin` is the site's absolute origin for track pages' share metadata. SPITE_PIECES_DIR points
- * it at another pieces directory, as for the dev server.
+ * Also emits every editorial page (notes, their index and Atom feed, piece essays at
+ * `pieces/<id>/index.html` and static pages), failing the build with every editorial problem.
+ * `origin` is the site's absolute origin for track pages' share metadata and the feed's links.
+ * Directories default to `contentDirs()`.
  */
-export function pieceFiles(
-  piecesDir = resolve(repo, process.env.SPITE_PIECES_DIR ?? 'pieces'),
-  origin?: string,
-): Plugin {
+export function pieceFiles(options: Partial<EditorialDirs> & { origin?: string } = {}): Plugin {
+  const { origin, ...given } = options;
   return {
     name: 'spite-piece-files',
     apply: 'build',
     generateBundle() {
+      const dirs = { ...contentDirs(), ...given };
+      const { piecesDir } = dirs;
+      const editorial = editorialSite(dirs, origin);
+      if (editorial.problems.length > 0) this.error(formatProblems(editorial.problems));
       const ids = readdirSync(piecesDir, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
@@ -71,7 +106,7 @@ export function pieceFiles(
         } catch {
           // Not frozen.
         }
-        const tracks = trackPages(piecesDir, id, origin);
+        const tracks = trackPages(piecesDir, id, origin, editorial.nav);
         if ('problems' in tracks) {
           this.error(
             `${tracks.file} is invalid:\n${tracks.problems.map((p) => `  ${p}`).join('\n')}`,
@@ -85,6 +120,9 @@ export function pieceFiles(
           });
         }
       }
+      for (const [fileName, source] of editorial.files) {
+        this.emitFile({ type: 'asset', fileName, source });
+      }
     },
   };
 }
@@ -92,10 +130,10 @@ export function pieceFiles(
 export default defineConfig(({ mode }) => ({
   plugins: [
     piecesAndStems(),
-    pieceFiles(
-      undefined,
-      loadEnv(mode, import.meta.dirname, 'VITE_').VITE_SITE_ORIGIN || undefined,
-    ),
+    playerNav(),
+    pieceFiles({
+      origin: loadEnv(mode, import.meta.dirname, 'VITE_').VITE_SITE_ORIGIN || undefined,
+    }),
   ],
   // Pre-bundling would rewrite import.meta.url, which the player uses to find its worklet.
   optimizeDeps: { exclude: ['@spite-store/player'] },
