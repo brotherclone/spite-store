@@ -154,6 +154,23 @@ describe('track page', () => {
       expect(metaContent(h, p)).toBeTruthy();
   });
 
+  it("links the piece's essay by its title when there is one", () => {
+    const html = renderTrackPage(input({ essay: { title: 'How the river was built' } }));
+    expect(html).toContain(
+      '<a href="/pieces/the-river-forgets-to-answer/">How the river was built</a>',
+    );
+    expect(html.indexOf('How the river was built')).toBeGreaterThan(html.indexOf('id="live"'));
+  });
+
+  it('has no essay link when the piece has no essay', () => {
+    expect(renderTrackPage(input())).not.toContain('href="/pieces/the-river-forgets-to-answer/"');
+  });
+
+  it('escapes the essay title', () => {
+    const html = renderTrackPage(input({ essay: { title: '<i>x</i>' } }));
+    expect(html).toContain('&lt;i&gt;x&lt;/i&gt;');
+  });
+
   it('is deterministic', () => {
     expect(renderTrackPage(input())).toBe(renderTrackPage(input()));
   });

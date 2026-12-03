@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { parseVersionList } from './src/url.js';
 import { renderTrackPage, type PageTrack } from './src/track-page.js';
+import type { NavLink } from './src/page-shell.js';
+import { readEssay } from './front-matter.js';
 
 /**
  * The site's check of a piece's `release.json`, used at build time and by the dev server (never
@@ -56,18 +58,25 @@ const readOptional = (file: string): string | null => {
   }
 };
 
-export type TrackPages =
-  { pages: { trackId: string; html: string }[] } | { file: string; problems: string[] };
+/** A piece's checked release: its tracks, each with its version's label, credits and title. */
+export interface LoadedRelease {
+  pieceTitle: string;
+  credits: { name: string; role: string }[];
+  tracks: (PageTrack & { label: string })[];
+}
 
 /**
- * Renders every track page of the piece `id` under `piecesDir` from its current `release.json`,
- * `versions.json` and working manifest (for the title). A piece without `release.json` has none.
+ * Reads and checks the piece `id`'s `release.json` against its `versions.json`, with the piece's
+ * title from its working manifest. Null when the piece has no `release.json`.
  */
-export function trackPages(piecesDir: string, id: string, origin?: string): TrackPages {
+export function loadRelease(
+  piecesDir: string,
+  id: string,
+): LoadedRelease | { file: string; problems: string[] } | null {
   const dir = join(piecesDir, id);
   const file = join(dir, 'release.json');
   const text = readOptional(file);
-  if (text === null) return { pages: [] };
+  if (text === null) return null;
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -86,21 +95,57 @@ export function trackPages(piecesDir: string, id: string, origin?: string): Trac
   if (problems.length > 0) return { file, problems };
   const release = data as Release;
   const tracks = release.tracks ?? [];
-  if (tracks.length === 0) return { pages: [] };
-  const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) as {
+  return {
+    pieceTitle: tracks.length === 0 ? id : pieceTitle(piecesDir, id),
+    credits: release.credits ?? [],
+    tracks: tracks.map(({ version, ...track }) => ({
+      ...track,
+      label: versions!.find((v) => v.hex === version.slice('sha256:'.length))!.label,
+    })),
+  };
+}
+
+/** The piece's title from its working manifest, or its id when the manifest has none. */
+export function pieceTitle(piecesDir: string, id: string): string {
+  const manifest = JSON.parse(readFileSync(join(piecesDir, id, 'manifest.json'), 'utf8')) as {
     title?: unknown;
   };
-  const pieceTitle = typeof manifest.title === 'string' ? manifest.title : id;
+  return typeof manifest.title === 'string' ? manifest.title : id;
+}
+
+export type TrackPages =
+  { pages: { trackId: string; html: string }[] } | { file: string; problems: string[] };
+
+/**
+ * Renders every track page of the piece `id` under `piecesDir` from its current `release.json`,
+ * `versions.json` and working manifest (for the title). A piece without `release.json` has none.
+ * `nav` is the site navigation for the pages' header. Each page links the piece's essay, when it
+ * has one.
+ */
+export function trackPages(
+  piecesDir: string,
+  id: string,
+  origin?: string,
+  nav?: readonly NavLink[],
+): TrackPages {
+  const release = loadRelease(piecesDir, id);
+  if (release === null) return { pages: [] };
+  if ('problems' in release) return release;
+  // The essay's title links it; a broken essay fails here as it does for the essay page.
+  const essay = release.tracks.length === 0 ? null : readEssay(piecesDir, id);
+  if (essay !== null && 'problems' in essay) return essay;
   return {
-    pages: tracks.map((track) => ({
+    pages: release.tracks.map(({ label, ...track }) => ({
       trackId: track.id,
       html: renderTrackPage({
         pieceId: id,
-        pieceTitle,
+        pieceTitle: release.pieceTitle,
         track,
-        label: versions!.find((v) => v.hex === track.version.slice('sha256:'.length))!.label,
-        credits: release.credits ?? [],
+        label,
+        credits: release.credits,
         origin,
+        nav,
+        ...(essay === null ? {} : { essay: { title: essay.data.title } }),
       }),
     })),
   };

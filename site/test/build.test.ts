@@ -10,7 +10,9 @@ import { join, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { build } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { navFor } from '../editorial.js';
 import { pieceFiles } from '../vite.config.js';
+import { withEnv } from './env.js';
 
 const site = join(import.meta.dirname, '..');
 const repo = join(site, '..');
@@ -58,7 +60,8 @@ describe('production build', () => {
   });
 
   it('emits nothing else from pieces/', () => {
-    // Each piece's manifest, its version list if it has one, and a page per recorded track.
+    // Each piece's manifest, its version list if it has one, its essay page if it has an essay,
+    // and a page per recorded track.
     const expected = pieces.flatMap((id) => {
       const dir = join(repo, 'pieces', id);
       const release = existsSync(join(dir, 'release.json'))
@@ -69,6 +72,7 @@ describe('production build', () => {
       return [
         join(id, 'manifest.json'),
         ...(existsSync(join(dir, 'versions.json')) ? [join(id, 'versions.json')] : []),
+        ...(existsSync(join(dir, 'essay.md')) ? [join(id, 'index.html')] : []),
         ...(release.tracks ?? []).map((t) => join(id, 'tracks', t.id, 'index.html')),
       ];
     });
@@ -86,6 +90,16 @@ describe('production build', () => {
     );
   });
 
+  it('puts the site navigation in the player page, with Play current', () => {
+    const html = readFileSync(join(out, 'index.html'), 'utf8');
+    const nav = /<nav class="ss-marquee__nav"[\s\S]*?<\/nav>/.exec(html)![0];
+    const hrefs = [...nav.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    expect(hrefs).toEqual(navFor(join(repo, 'pages')).map((l) => l.href));
+    expect(hrefs.slice(0, 2)).toEqual(['/', '/notes/']);
+    expect(nav).toContain('<a href="/" aria-current="page">Play</a>');
+    expect(html).not.toContain('<!-- nav -->');
+  });
+
   it('opens on The River Forgets to Answer by default', () => {
     const js = walk(out)
       .filter((f) => f.endsWith('.js'))
@@ -95,10 +109,20 @@ describe('production build', () => {
   });
 });
 
-/** Runs the plugin's generateBundle over `dir`, returning the emitted files. */
-function emitted(dir: string, origin?: string): Map<string, Buffer | string> {
+/** An empty directory, for tests that want no notes or static pages. */
+const none = mkdtempSync(join(tmpdir(), 'spite-site-none-'));
+
+/**
+ * Runs the plugin's generateBundle over the pieces in `dir` (and `notesDir` and `pagesDir`, empty
+ * by default), returning the emitted files.
+ */
+function emitted(
+  dir: string,
+  origin?: string,
+  more: { notesDir?: string; pagesDir?: string } = {},
+): Map<string, Buffer | string> {
   const files = new Map<string, Buffer | string>();
-  const plugin = pieceFiles(dir, origin);
+  const plugin = pieceFiles({ piecesDir: dir, notesDir: none, pagesDir: none, ...more, origin });
   const generate = plugin.generateBundle as unknown as (this: unknown) => void;
   generate.call({
     emitFile: (f: { fileName: string; source: Buffer | string }) =>
@@ -109,6 +133,10 @@ function emitted(dir: string, origin?: string): Map<string, Buffer | string> {
   });
   return files;
 }
+
+/** The emitted paths under pieces/, sorted. */
+const fromPieces = (files: Map<string, unknown>) =>
+  [...files.keys()].filter((f) => f.startsWith('pieces/')).sort();
 
 describe('piece files from a frozen piece', () => {
   /** Runs the plugin's generateBundle over `dir`, returning the emitted files. */
@@ -131,7 +159,7 @@ describe('piece files from a frozen piece', () => {
   });
 
   it('emits nothing else from pieces/', () => {
-    expect([...emitted(dir).keys()].sort()).toEqual([
+    expect(fromPieces(emitted(dir))).toEqual([
       'pieces/frozen/manifest.json',
       'pieces/frozen/versions.json',
       'pieces/unfrozen/manifest.json',
@@ -183,7 +211,7 @@ describe('track pages', () => {
   });
 
   it('never emits release.json', () => {
-    expect([...emitted(piecesWith(release)).keys()].sort()).toEqual([
+    expect(fromPieces(emitted(piecesWith(release)))).toEqual([
       'pieces/river/manifest.json',
       'pieces/river/tracks/eddy/index.html',
       'pieces/river/tracks/first-light/index.html',
@@ -206,6 +234,25 @@ describe('track pages', () => {
     expect(() => emitted(dir)).toThrow("isn't a recorded version");
   });
 
+  it("links the piece's essay from every track page when there is one", () => {
+    const dir = piecesWith(release);
+    const pages = (files: Map<string, Buffer | string>) =>
+      [...files].filter(([f]) => f.includes('/tracks/')).map(([, html]) => String(html));
+    for (const html of pages(emitted(dir))) expect(html).not.toContain('href="/pieces/river/"');
+    writeFileSync(join(dir, 'river', 'essay.md'), '---\ntitle: How the river was built\n---\n');
+    const withEssay = pages(emitted(dir));
+    expect(withEssay).toHaveLength(2);
+    for (const html of withEssay) {
+      expect(html).toContain('<a href="/pieces/river/">How the river was built</a>');
+    }
+  });
+
+  it('fails on a broken essay, naming the file', () => {
+    const dir = piecesWith(release);
+    writeFileSync(join(dir, 'river', 'essay.md'), '---\nsummary: no title\n---\n');
+    expect(() => emitted(dir)).toThrow(join(dir, 'river', 'essay.md'));
+  });
+
   it('leaves out og:url without an origin', () => {
     const page = String(emitted(piecesWith(release)).get('pieces/river/tracks/eddy/index.html'));
     expect(page).not.toContain('og:url');
@@ -214,29 +261,129 @@ describe('track pages', () => {
   it('uses VITE_SITE_ORIGIN in a production build', async () => {
     const dir = piecesWith(release);
     const outDir = mkdtempSync(join(tmpdir(), 'spite-site-build-'));
-    const saved = { origin: process.env.VITE_SITE_ORIGIN, pieces: process.env.SPITE_PIECES_DIR };
-    process.env.VITE_SITE_ORIGIN = 'https://example.test';
-    process.env.SPITE_PIECES_DIR = dir;
-    try {
-      await build({
-        root: site,
-        configFile: join(site, 'vite.config.ts'),
-        logLevel: 'silent',
-        build: { outDir, emptyOutDir: true },
-      });
-    } finally {
-      for (const [key, value] of [
-        ['VITE_SITE_ORIGIN', saved.origin],
-        ['SPITE_PIECES_DIR', saved.pieces],
-      ] as const) {
-        if (value === undefined) delete process.env[key];
-        else process.env[key] = value;
-      }
-    }
+    await withEnv(
+      {
+        VITE_SITE_ORIGIN: 'https://example.test',
+        SPITE_PIECES_DIR: dir,
+        SPITE_NOTES_DIR: none,
+        SPITE_PAGES_DIR: none,
+      },
+      () =>
+        build({
+          root: site,
+          configFile: join(site, 'vite.config.ts'),
+          logLevel: 'silent',
+          build: { outDir, emptyOutDir: true },
+        }),
+    );
     for (const id of ['first-light', 'eddy']) {
       const page = readFileSync(join(outDir, 'pieces/river/tracks', id, 'index.html'), 'utf8');
       const url = /<meta property="og:url" content="([^"]*)"/.exec(page)?.[1];
       expect(url).toBe(`https://example.test/pieces/river/tracks/${id}/`);
     }
+  }, 120_000);
+});
+
+describe('editorial files', () => {
+  const doc = (front: string, body = 'Words.') => `---\n${front}\n---\n\n${body}\n`;
+  /** Temp pieces, notes and pages directories holding `files`, paths relative to their root. */
+  function content(files: Record<string, string>) {
+    const root = mkdtempSync(join(tmpdir(), 'spite-site-editorial-'));
+    for (const dir of ['pieces', 'notes', 'pages']) mkdirSync(join(root, dir));
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(join(root, path, '..'), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+    return {
+      piecesDir: join(root, 'pieces'),
+      notesDir: join(root, 'notes'),
+      pagesDir: join(root, 'pages'),
+    };
+  }
+  const good = {
+    'pieces/river/manifest.json': JSON.stringify({ id: 'river', title: 'The River' }),
+    'pieces/river/essay.md': doc('title: How the river was built'),
+    'pieces/quiet/manifest.json': JSON.stringify({ id: 'quiet', title: 'Quiet' }),
+    'notes/2026-12-01-the-river-is-out.md': doc('title: The River is out'),
+    'pages/about.md': doc('title: About'),
+  };
+
+  it('emits every note, the index, the feed, every static page and every essay', () => {
+    const { piecesDir, ...more } = content(good);
+    const files = emitted(piecesDir, 'https://example.test', more);
+    expect(
+      [...files.keys()].filter((f) => f.endsWith('.html') || f.endsWith('.xml')).sort(),
+    ).toEqual([
+      'about/index.html',
+      'notes/feed.xml',
+      'notes/index.html',
+      'notes/the-river-is-out/index.html',
+      'pieces/river/index.html',
+    ]);
+    expect(String(files.get('notes/feed.xml'))).toContain(
+      '<id>https://example.test/notes/the-river-is-out/</id>',
+    );
+    expect(String(files.get('pieces/river/index.html'))).toContain('How the river was built');
+    expect(files.has('pieces/quiet/index.html')).toBe(false);
+  });
+
+  it('fails the build listing every problem, each with its file', () => {
+    const dirs = content({
+      ...good,
+      'notes/2026-13-40-oops.md': doc('title: Oops'),
+      'pages/stems.md': doc('title: Stems'),
+      'pages/about.md': doc('title: About\nauthor: someone'),
+    });
+    const { piecesDir, ...more } = dirs;
+    let message = '';
+    try {
+      emitted(piecesDir, 'https://example.test', more);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('editorial files are invalid');
+    expect(message).toContain(
+      `${join(dirs.notesDir, '2026-13-40-oops.md')}: its date 2026-13-40 is invalid`,
+    );
+    expect(message).toContain(`${join(dirs.pagesDir, 'stems.md')}: "stems" is reserved`);
+    expect(message).toContain(`${join(dirs.pagesDir, 'about.md')}: unknown key "author"`);
+  });
+
+  it('fails a build with notes and no origin, saying the feed needs it', () => {
+    const { piecesDir, ...more } = content(good);
+    expect(() => emitted(piecesDir, undefined, more)).toThrow(
+      'the notes feed needs the site origin',
+    );
+  });
+
+  it('builds editorial pages in a production build, with the navigation on track pages', async () => {
+    const dirs = content(good);
+    const outDir = mkdtempSync(join(tmpdir(), 'spite-site-build-'));
+    await withEnv(
+      {
+        VITE_SITE_ORIGIN: 'https://example.test',
+        SPITE_PIECES_DIR: dirs.piecesDir,
+        SPITE_NOTES_DIR: dirs.notesDir,
+        SPITE_PAGES_DIR: dirs.pagesDir,
+      },
+      () =>
+        build({
+          root: site,
+          configFile: join(site, 'vite.config.ts'),
+          logLevel: 'silent',
+          build: { outDir, emptyOutDir: true },
+        }),
+    );
+    for (const path of [
+      'notes/index.html',
+      'notes/the-river-is-out/index.html',
+      'notes/feed.xml',
+      'about/index.html',
+      'pieces/river/index.html',
+    ]) {
+      expect(existsSync(join(outDir, path)), path).toBe(true);
+    }
+    const player = readFileSync(join(outDir, 'index.html'), 'utf8');
+    expect(player).toContain('<a href="/about/">About</a>');
   }, 120_000);
 });
