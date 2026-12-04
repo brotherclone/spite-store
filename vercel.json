@@ -28,6 +28,10 @@
     {
       "source": "/pieces/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" }]
+    },
+    {
+      "source": "/notes/feed.xml",
+      "headers": [{ "key": "Content-Type", "value": "application/atom+xml; charset=utf-8" }]
     }
   ]
 }
