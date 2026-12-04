@@ -77,6 +77,15 @@ describe('vercel.json', () => {
     expect(maxAge(value)).toBeLessThanOrEqual(300);
   });
 
+  it('serves the notes feed as Atom', () => {
+    const values = vercel.headers
+      .filter((h) => new RegExp(`^${h.source}$`).test('/notes/feed.xml'))
+      .flatMap((h) => h.headers)
+      .filter((h) => h.key === 'Content-Type')
+      .map((h) => h.value);
+    expect(values).toEqual(['application/atom+xml; charset=utf-8']);
+  });
+
   it('checks the stem store before building the site, and serves site/dist', () => {
     const steps = vercel.buildCommand.split('&&').map((s) => s.trim());
     expect(steps.indexOf('node scripts/deploy-check.mjs')).toBeGreaterThan(-1);
