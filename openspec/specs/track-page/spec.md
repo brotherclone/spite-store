@@ -70,3 +70,14 @@ In development, the dev server SHALL serve each track page at the same URL as pr
 #### Scenario: Same HTML as the build
 - **WHEN** the same track page is fetched from the dev server and read from a production build without an origin
 - **THEN** the two HTML documents are identical
+
+### Requirement: Link to the piece essay
+When the track's piece has an essay (`pieces/<id>/essay.md`), the track page SHALL link to `/pieces/<piece-id>/` with the essay's title as the link text. A track page whose piece has no essay SHALL have no such link.
+
+#### Scenario: Piece with an essay
+- **WHEN** the River has an essay titled `How the river was built` and its track page is loaded
+- **THEN** the page links `/pieces/the-river-forgets-to-answer/` with the text `How the river was built`
+
+#### Scenario: Piece without an essay
+- **WHEN** a piece has no `essay.md` and one of its track pages is loaded
+- **THEN** the page has no link to `/pieces/<piece-id>/`
