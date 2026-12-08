@@ -7,7 +7,7 @@ Turns a realized event trace into audio: a stereo sample stream built from conte
 ## Requirements
 
 ### Requirement: Stem audio format
-A stem SHALL be a FLAC file as accepted by the stem codec: 48,000 Hz, 1 or 2 channels, 16-bit or 24-bit integer samples. It SHALL be decoded by the engine's FLAC decoder. A mono stem SHALL be played identically on both output channels. A stem with any other sample rate, channel count or depth, or any file that is not FLAC, SHALL be rejected with an error naming the stem's hash and the unsupported property. Stems are identified by the sha256 of the file's bytes, and a stem whose bytes do not hash to the requested value SHALL be rejected.
+A stem SHALL be a FLAC file as accepted by the stem codec: 48,000 Hz, 1 or 2 channels, 16-bit or 24-bit integer samples. It SHALL be decoded by the engine's FLAC decoder. A mono stem SHALL be played identically on both output channels. A stem with any other sample rate, channel count or depth, or any file that is not FLAC, SHALL be rejected with an error naming the stem's hash and the unsupported property.
 
 #### Scenario: Supported encodings decode
 - **WHEN** the same waveform is supplied as 16-bit and 24-bit stereo FLAC files at 48 kHz
@@ -25,20 +25,26 @@ A stem SHALL be a FLAC file as accepted by the stem codec: 48,000 Hz, 1 or 2 cha
 - **WHEN** the file supplied for a stem is a RIFF/WAVE file
 - **THEN** rendering fails with an error naming that stem's hash and saying it is not FLAC
 
-#### Scenario: Hash mismatch rejected
-- **WHEN** the file supplied for hash `H` does not hash to `H`
-- **THEN** rendering fails with an error naming `H`
-
 #### Scenario: Same render as WAV stems
 - **WHEN** the placeholder piece is rendered for seeds `0`, `42` and `"spite-store"` from its FLAC stems
 - **THEN** each render hashes to the value already recorded in its golden audio snapshot, unchanged by this change
 
+### Requirement: Stem identity
+Stems are identified by the sha256 of the file's bytes, and a stem whose bytes do not hash to the requested value SHALL be rejected.
+
+#### Scenario: Hash mismatch rejected
+- **WHEN** the file supplied for hash `H` does not hash to `H`
+- **THEN** rendering fails with an error naming `H`
+
 ### Requirement: Bar timing
-Output SHALL be 48,000 Hz stereo. A bar governed by tempo entry `{ bar: s, bpm, meter: [beats, unit] }` (the last entry at or before that bar) lasts `beats × (4 / unit) × 60 / bpm` seconds, which is `N / bpm` frames with `N = beats × (4 / unit) × 60 × 48000`. The start frame of bar `b` SHALL be `F(s) + round((b − s) × N / bpm)`, where `F(s)` is the start frame of bar `s` computed the same way from the previous entry, `F(0) = 0`, and rounding sends exact halves up. Rounding happens once per bar relative to the start of its tempo entry, so errors never accumulate across bars. Each event SHALL start at the start frame of its bar.
+Output SHALL be 48,000 Hz stereo. A bar governed by tempo entry `{ bar: s, bpm, meter: [beats, unit] }` (the last entry at or before that bar) lasts `beats × (4 / unit) × 60 / bpm` seconds, which is `N / bpm` frames with `N = beats × (4 / unit) × 60 × 48000`. Each event SHALL start at the start frame of its bar.
 
 #### Scenario: Constant tempo
 - **WHEN** a manifest has a single tempo entry of 120 bpm in 4/4
 - **THEN** bar `b` starts at frame `96000 × b`
+
+### Requirement: Bar start frames
+The start frame of bar `b` SHALL be `F(s) + round((b − s) × N / bpm)`, where `F(s)` is the start frame of bar `s` computed the same way from the previous entry, `F(0) = 0`, and rounding sends exact halves up. Rounding happens once per bar relative to the start of its tempo entry, so errors never accumulate across bars.
 
 #### Scenario: Meter and tempo changes
 - **WHEN** a manifest has `{ bar: 0, bpm: 90, meter: [4, 4] }` and `{ bar: 2, bpm: 120, meter: [6, 8] }`
@@ -60,11 +66,14 @@ Each event SHALL contribute its stem's samples, starting at its start frame, mul
 - **THEN** every sample in bars 1 to 3 is 0
 
 ### Requirement: Tails and choke
-A clip's body SHALL be the first `lengthBars` bars of its stem, measured from its start frame. Audio in the stem beyond the body is the clip's tail. A clip SHALL keep sounding, tail included, until either its stem ends or the same slot id starts its next event. In that case it SHALL be faded out linearly to silence over the 480 frames (10 ms) starting at the new event's start frame. Choke SHALL apply by slot id across section boundaries, and SHALL NOT apply between different slot ids. Exclusions SHALL constrain only clip bodies, so the tail of a clip may overlap a clip it excludes.
+A clip's body SHALL be the first `lengthBars` bars of its stem, measured from its start frame. Audio in the stem beyond the body is the clip's tail. A clip SHALL keep sounding, tail included, until either its stem ends or the same slot id starts its next event. In that case it SHALL be faded out linearly to silence over the 480 frames (10 ms) starting at the new event's start frame.
 
 #### Scenario: Tail rings until the slot's next clip
 - **WHEN** slot `drums` plays a 1-bar clip whose stem lasts 3 bars at bar 0, and its next event is at bar 2
 - **THEN** the first clip is heard at full gain through the end of bar 1 and is silent from 480 frames after bar 2's start frame
+
+### Requirement: Choke scope
+Choke SHALL apply by slot id across section boundaries, and SHALL NOT apply between different slot ids. Exclusions SHALL constrain only clip bodies, so the tail of a clip may overlap a clip it excludes.
 
 #### Scenario: Different slots do not choke each other
 - **WHEN** slot `a` plays a clip with a long tail and slot `b` starts a clip while that tail is still ringing
@@ -122,16 +131,19 @@ The repository SHALL hold golden audio hashes in `fixtures/golden/` for the plac
 - **WHEN** a renderer change alters any sample for one of the golden seeds
 - **THEN** the golden audio test fails and names the seed and the first bar whose samples differ
 
-### Requirement: Float32 output snapshots
-A float32 rendering of a performance is the renderer's stereo samples with each sample rounded to the nearest float32 (as when written into a `Float32Array`). The repository SHALL hold float32 golden snapshots in `fixtures/golden/placeholder.float32.<seed>.json` for the placeholder piece rendered for 16 bars with seeds `0`, `42` and `"spite-store"`. Each snapshot SHALL record the seed, duration, frame count and the sha256 of the samples interleaved left/right as little-endian float32. The test suite SHALL recompute these in Node and fail on any difference until the snapshots are regenerated on purpose.
-
-#### Scenario: Node matches the float32 snapshots
-- **WHEN** the test suite runs
-- **THEN** each of the three float32 renderings computed in Node hashes to the value in its snapshot
+### Requirement: Float32 rendering
+A float32 rendering of a performance SHALL be the renderer's stereo samples with each sample rounded to the nearest float32 (as when written into a `Float32Array`).
 
 #### Scenario: Float32 rounding is applied per sample
 - **WHEN** a renderer sample is `0.1` (not representable in float32)
 - **THEN** the float32 rendering holds `Math.fround(0.1)` at that position
+
+### Requirement: Float32 output snapshots
+The repository SHALL hold float32 golden snapshots in `fixtures/golden/placeholder.float32.<seed>.json` for the placeholder piece rendered for 16 bars with seeds `0`, `42` and `"spite-store"`. Each snapshot SHALL record the seed, duration, frame count and the sha256 of the samples interleaved left/right as little-endian float32. The test suite SHALL recompute these in Node and fail on any difference until the snapshots are regenerated on purpose.
+
+#### Scenario: Node matches the float32 snapshots
+- **WHEN** the test suite runs
+- **THEN** each of the three float32 renderings computed in Node hashes to the value in its snapshot
 
 ### Requirement: Planning with missing stems
 The engine SHALL make a render plan from a trace when only some of its stems are present. A voice whose stem is missing SHALL be marked pending. The plan SHALL report its exact horizon: the start frame of the first pending voice, or the full length when none is pending. Every frame before the horizon SHALL render identically to the full plan. With every stem present, the plan SHALL equal the full plan exactly.

@@ -7,7 +7,7 @@ Plays a piece in the browser as `<spite-player>`, an embeddable element that tur
 ## Requirements
 
 ### Requirement: Element configuration
-The player SHALL be a custom element named `spite-player`, usable in any HTML page without a framework. It SHALL read the attributes `src` (manifest URL, required), `stems` (base URL for stems, default `stems/` relative to the page), `seed` (optional), `bars` (positive integer, default 64), `fallback` (boolean, forces fallback mode) and `late` (`wait` or `skip`, default `wait`; any other value is treated as `wait`). Changing `src`, `stems`, `seed`, `bars` or `fallback` while connected SHALL stop playback and load the new performance. Changing `late` SHALL NOT reload or stop playback. A performance is fully identified by (manifest, seed, bars). Seeds follow the engine's rules, and a seed attribute is a string, so `seed="42"` is the seed `42`.
+The player SHALL be a custom element named `spite-player`, usable in any HTML page without a framework. It SHALL read the attributes `src` (manifest URL, required), `stems` (base URL for stems, default `stems/` relative to the page), `seed` (optional), `bars` (positive integer, default 64), `fallback` (boolean, forces fallback mode) and `late` (`wait` or `skip`, default `wait`; any other value is treated as `wait`).
 
 #### Scenario: Minimal embed
 - **WHEN** a page contains `<spite-player src="/pieces/placeholder/manifest.json" stems="/stems/" seed="hello" bars="16">` and the referenced files are served
@@ -16,6 +16,9 @@ The player SHALL be a custom element named `spite-player`, usable in any HTML pa
 #### Scenario: Invalid bars
 - **WHEN** `bars` is `0`, negative or not an integer
 - **THEN** the element shows an error naming the `bars` attribute and does not load
+
+### Requirement: Performance identity and attribute changes
+A performance is fully identified by (manifest, seed, bars). Seeds follow the engine's rules, and a seed attribute is a string, so `seed="42"` is the seed `42`. Changing `src`, `stems`, `seed`, `bars` or `fallback` while connected SHALL stop playback and load the new performance. Changing `late` SHALL NOT reload or stop playback.
 
 #### Scenario: Attribute change reloads
 - **WHEN** the `seed` attribute changes from `a` to `b` during playback
@@ -44,11 +47,29 @@ For a given (manifest, seed, bars), the player SHALL play exactly the trace and 
 - **THEN** the canonical JSON of its trace hashes to the same value as `spite realize pieces/placeholder/manifest.json --seed 42 --bars 16 --json`
 
 ### Requirement: Loading and stem verification
-After realizing the performance, the player SHALL fetch only the stems the performance uses, from `<stems><hex>.flac`, a few at a time, in the order the performance first uses them. It SHALL verify each stem's sha256 against its hash, decode it with the engine's FLAC decoder (not the browser's audio decoder), and show progress as a count of stems loaded out of stems needed. Play SHALL be enabled once every stem sounding at the current position is loaded, and loading SHALL continue during playback. If the manifest cannot be fetched or is invalid, the player SHALL show an error naming the problem (the manifest's validation messages) and keep play disabled. If a stem is missing, fails its hash or cannot be decoded before playback has started, the player SHALL fire `error` naming each failing stem's clip ids and hash, and then either switch to fallback mode, when the manifest declares a fallback, or show that error and keep play disabled.
+After realizing the performance, the player SHALL fetch only the stems the performance uses, from `<stems><hex>.flac`, a few at a time, in the order the performance first uses them. It SHALL verify each stem's sha256 against its hash, decode it with the engine's FLAC decoder (not the browser's audio decoder), and show progress as a count of stems loaded out of stems needed.
 
 #### Scenario: Only needed stems are fetched
 - **WHEN** a performance uses 5 of a manifest's 7 clips
 - **THEN** exactly 5 stem requests are made, each for a `.flac` URL, and progress reaches "5 / 5"
+
+#### Scenario: Fetched in order of first use
+- **WHEN** the server records the order in which stem requests start, with one request allowed at a time
+- **THEN** the stems are requested in order of the first bar that uses each, ties broken by hash
+
+#### Scenario: Same samples in every browser from FLAC
+- **WHEN** the placeholder piece is played with seed `42` and 16 bars from FLAC stems in Chromium, Firefox and WebKit, and the output is captured
+- **THEN** each capture hashes to the placeholder's golden float32 snapshot for seed `42`
+
+### Requirement: Playing while stems load
+Play SHALL be enabled once every stem sounding at the current position is loaded, and loading SHALL continue during playback.
+
+#### Scenario: Play before every stem is in
+- **WHEN** the server answers every stem first used at bar 0 at once and holds back the rest
+- **THEN** `ready` fires and play is enabled while progress is below the total, and no `loaded` event has fired
+
+### Requirement: Load errors
+If the manifest cannot be fetched or is invalid, the player SHALL show an error naming the problem (the manifest's validation messages) and keep play disabled. If a stem is missing, fails its hash or cannot be decoded before playback has started, the player SHALL fire `error` naming each failing stem's clip ids and hash, and then either switch to fallback mode, when the manifest declares a fallback, or show that error and keep play disabled.
 
 #### Scenario: Hash mismatch
 - **WHEN** the server returns a file for hash `H` whose bytes do not hash to `H`, and the manifest has no fallback
@@ -66,24 +87,15 @@ After realizing the performance, the player SHALL fetch only the stems the perfo
 - **WHEN** `src` points to a manifest with a dangling transition
 - **THEN** the player shows the validation message and its JSON Pointer, and play stays disabled, whether or not it declares a fallback
 
-#### Scenario: Play before every stem is in
-- **WHEN** the server answers every stem first used at bar 0 at once and holds back the rest
-- **THEN** `ready` fires and play is enabled while progress is below the total, and no `loaded` event has fired
-
-#### Scenario: Fetched in order of first use
-- **WHEN** the server records the order in which stem requests start, with one request allowed at a time
-- **THEN** the stems are requested in order of the first bar that uses each, ties broken by hash
-
-#### Scenario: Same samples in every browser from FLAC
-- **WHEN** the placeholder piece is played with seed `42` and 16 bars from FLAC stems in Chromium, Firefox and WebKit, and the output is captured
-- **THEN** each capture hashes to the placeholder's golden float32 snapshot for seed `42`
-
 ### Requirement: Playback
-Play SHALL start the performance from the current position, and pause SHALL stop it while keeping the position. Seeking SHALL move the position to the start of any bar, or to any point on the scrub bar, and playback SHALL continue from exactly that frame of the render. Pausing, resuming and seeking SHALL fade the output over 10 ms to avoid clicks. These fades happen after the worklet output and are outside the sample-identity promise. When the render ends, after the last tail, playback SHALL stop, the position SHALL rest at the end, and an `ended` event SHALL fire. The render SHALL NOT end while any stem is still loading under `late="wait"`. Pressing play at the end SHALL restart from the beginning.
+Play SHALL start the performance from the current position, and pause SHALL stop it while keeping the position. Seeking SHALL move the position to the start of any bar, or to any point on the scrub bar, and playback SHALL continue from exactly that frame of the render. Pausing, resuming and seeking SHALL fade the output over 10 ms to avoid clicks. These fades happen after the worklet output and are outside the sample-identity promise.
 
 #### Scenario: Seek is exact
 - **WHEN** the player seeks to bar 8 and plays
 - **THEN** the worklet's first output frame is the render's frame at bar 8's start frame
+
+### Requirement: End of playback
+When the render ends, after the last tail, playback SHALL stop, the position SHALL rest at the end, and an `ended` event SHALL fire. The render SHALL NOT end while any stem is still loading under `late="wait"`. Pressing play at the end SHALL restart from the beginning.
 
 #### Scenario: Ending
 - **WHEN** a performance plays to the end of its render
@@ -116,7 +128,7 @@ The player SHALL show a seed field, a reroll button that picks a new random seed
 - **THEN** the clipboard holds `https://example.test/p?x=1&seed=tamirobe&bars=32`
 
 ### Requirement: Structure view
-The player SHALL draw the performance as lanes: a band showing each section visit across time, then one row per slot id with a block for each clip (its body drawn solid and its audible tail drawn faded), labelled with the clip id, and a playhead at the current position that moves during playback. Clicking or tapping the view SHALL seek to the corresponding position. The view SHALL be drawn from the same plan the worklet plays. While a clip's stem is loading, its block SHALL span its clip length in bars and be marked pending. A clip skipped under `late="skip"` SHALL be marked skipped. The view SHALL redraw as stems arrive.
+The player SHALL draw the performance as lanes: a band showing each section visit across time, then one row per slot id with a block for each clip (its body drawn solid and its audible tail drawn faded), labelled with the clip id, and a playhead at the current position that moves during playback. Clicking or tapping the view SHALL seek to the corresponding position. The view SHALL be drawn from the same plan the worklet plays.
 
 #### Scenario: Lanes match the plan
 - **WHEN** the placeholder piece loads with seed `42` and 16 bars
@@ -125,6 +137,9 @@ The player SHALL draw the performance as lanes: a band showing each section visi
 #### Scenario: Click to seek
 - **WHEN** the view is clicked at the horizontal position of bar 5
 - **THEN** the position moves to bar 5 (within one frame of the click's time) and the playhead is drawn there
+
+### Requirement: Structure view while loading
+While a clip's stem is loading, its block SHALL span its clip length in bars and be marked pending. A clip skipped under `late="skip"` SHALL be marked skipped. The view SHALL redraw as stems arrive.
 
 #### Scenario: Pending clips drawn
 - **WHEN** the view is drawn while a clip's stem is still loading
