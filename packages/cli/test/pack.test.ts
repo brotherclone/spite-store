@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sha256, spite, tempDir } from './helpers.js';
-import { buildWav, noiseBytes } from './wav-fixtures.js';
+import { buildWav, noiseBytes } from '../../engine/test/helpers/wav-fixtures.js';
 
 const zero = `sha256:${'0'.repeat(64)}`;
 const BAR = 48000; // 240 BPM in 4/4

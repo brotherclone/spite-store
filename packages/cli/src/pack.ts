@@ -1,6 +1,5 @@
 import { isAbsolute } from 'node:path';
-import { barFrame, type Manifest } from '@spite-store/engine';
-import { readWavLayout, type WavLayout } from './wavslice.js';
+import { barFrame, readWavLayout, type Manifest, type WavLayout } from '@spite-store/engine';
 
 /** `pack.json`: which bar ranges of which source recordings become which clips. */
 export interface PackFile {

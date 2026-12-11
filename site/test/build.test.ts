@@ -100,6 +100,23 @@ describe('production build', () => {
     expect(html).not.toContain('<!-- nav -->');
   });
 
+  it('has the creator page, in the site frame with no current link', () => {
+    const html = readFileSync(join(out, 'create/index.html'), 'utf8');
+    expect(html).toContain('<link rel="stylesheet" href="/styles/spite.css"');
+    const nav = /<nav class="ss-marquee__nav"[\s\S]*?<\/nav>/.exec(html)![0];
+    const hrefs = [...nav.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    expect(hrefs).toEqual(navFor(join(repo, 'pages')).map((l) => l.href));
+    expect(nav).not.toContain('aria-current');
+    expect(html).toMatch(/<script type="module"[^>]* src="\/assets\/[^"]+\.js"/);
+  });
+
+  it('has a hidden fork link on the player page', () => {
+    const html = readFileSync(join(out, 'index.html'), 'utf8');
+    expect(html).toContain(
+      '<a id="fork-link" class="ss-ticket" href="/create/" hidden>Fork this piece</a>',
+    );
+  });
+
   it('opens on The River Forgets to Answer by default', () => {
     const js = walk(out)
       .filter((f) => f.endsWith('.js'))
@@ -151,6 +168,7 @@ describe('piece files from a frozen piece', () => {
   writeFileSync(join(dir, 'frozen', 'versions.json'), versions);
   writeFileSync(join(dir, 'frozen', 'README.md'), '# notes');
   writeFileSync(join(dir, 'frozen', 'pack.json'), '{}');
+  writeFileSync(join(dir, 'frozen', 'lineage.json'), '{}');
   writeFileSync(join(dir, 'unfrozen', 'manifest.json'), manifest);
 
   it('emits the version list byte for byte', () => {

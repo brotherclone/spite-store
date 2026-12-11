@@ -45,6 +45,17 @@ export {
 } from './audio/wav.js';
 export { decodeFlac, encodeFlac } from './audio/flac.js';
 export {
+  SourceTooShortError,
+  cutStem,
+  pcmSource,
+  readFrames,
+  readWavLayout,
+  sliceStem,
+  wavSource,
+  type StemSource,
+  type WavLayout,
+} from './audio/wavslice.js';
+export {
   RENDER_FORMAT,
   createRenderState,
   planRender,

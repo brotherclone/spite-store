@@ -123,7 +123,7 @@ describe('editorial checks', () => {
     expect(files.has('notes/hello/index.html')).toBe(false);
   });
 
-  it.each(['notes', 'pieces', 'stems', 'styles', 'assets'])(
+  it.each(['notes', 'pieces', 'stems', 'styles', 'assets', 'create'])(
     'fails a static page with the reserved slug %s',
     (slug) => {
       const { dirs, problems } = build({ [`pages/${slug}.md`]: doc('title: X') });

@@ -1,7 +1,7 @@
 import type { Manifest } from '@spite-store/engine';
 import { describe, expect, it } from 'vitest';
 import { checkPackFile, planSlices, readLayouts, type PackFile } from '../src/pack.js';
-import { buildWav, noiseBytes } from './wav-fixtures.js';
+import { buildWav, noiseBytes } from '../../engine/test/helpers/wav-fixtures.js';
 
 const hash = `sha256:${'0'.repeat(64)}`;
 

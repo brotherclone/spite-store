@@ -613,3 +613,75 @@ spite-player::part(lanes) {
   image-rendering: pixelated;
   border-block: var(--wire) solid var(--rig);
 }
+
+/* ---- The creator: forms, its clip list and its preview ---- */
+.ss-panel {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+.ss-panel > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.ss-panel > .ss-bill,
+.ss-panel > .ss-apparatus,
+.ss-panel > .ss-panel,
+.ss-panel > #preview {
+  width: 100%;
+}
+.ss-panel--wide {
+  gap: var(--space-8);
+}
+.ss-form {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  width: 100%;
+}
+.ss-form--row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+}
+.ss-field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+.ss-field__label {
+  font: 400 11px/16px var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.ss-field__input {
+  min-height: 44px;
+  width: 24ch;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  font: 700 18px/24px var(--font-matrix);
+  color: var(--ink);
+  background: var(--stage-raised);
+  border: var(--wire) solid var(--rig);
+  border-radius: var(--radius-0);
+}
+.ss-form--row .ss-field__input {
+  width: 8ch;
+}
+.ss-field__file {
+  min-height: 44px;
+  max-width: 100%;
+  font: 400 13px/44px var(--font-mono);
+  color: var(--ink);
+}
+.ss-clip {
+  font: 700 22px/1.2 var(--font-redaction-50);
+  overflow-wrap: anywhere;
+}
+/* A draft has no link to copy. */
+#preview spite-player::part(copy) {
+  display: none;
+}

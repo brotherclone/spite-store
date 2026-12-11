@@ -9,7 +9,7 @@
   "scripts": {
     "build": "pnpm -r --filter=./packages/* run build",
     "test": "vitest run",
-    "test:browser": "pnpm build && vitest run --config packages/player/vitest.browser.config.ts",
+    "test:browser": "pnpm build && vitest run --config packages/player/vitest.browser.config.ts && vitest run --config site/vitest.browser.config.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
