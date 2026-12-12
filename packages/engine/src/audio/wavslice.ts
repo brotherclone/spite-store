@@ -1,4 +1,7 @@
-import { SAMPLE_RATE, decodeFlac, encodeFlac } from '@spite-store/engine';
+import type { Manifest } from '../manifest.js';
+import { decodeFlac, encodeFlac } from './flac.js';
+import { SAMPLE_RATE, barFrame } from './timing.js';
+import { quantize24 } from './wav.js';
 
 const FORMAT_PCM = 1;
 const FORMAT_FLOAT = 3;
@@ -122,10 +125,14 @@ export function sliceStem(
   start: number,
   end: number,
 ): Uint8Array {
-  const samples = readFrames(bytes, layout, start, end);
-  const stem = encodeFlac(samples, layout.bits as 16 | 24);
+  return encodeChecked(readFrames(bytes, layout, start, end), layout.bits as 16 | 24, start);
+}
+
+/** Encodes samples as a canonical FLAC stem, then decodes it and checks it against them. */
+function encodeChecked(samples: Int32Array[], bits: 16 | 24, start: number): Uint8Array {
+  const stem = encodeFlac(samples, bits);
   const decoded = decodeFlac(stem, 'stem');
-  const divisor = layout.bits === 16 ? 32768 : 8388608;
+  const divisor = bits === 16 ? 32768 : 8388608;
   for (let c = 0; c < samples.length; c++) {
     const want = samples[c]!;
     const got = decoded.channels[c]!;
@@ -136,4 +143,71 @@ export function sliceStem(
     }
   }
   return stem;
+}
+
+/** Integer samples at 48 kHz that a stem can be cut from. */
+export interface StemSource {
+  bits: 16 | 24;
+  frames: number;
+  /** Frames `[start, end)`, one array per channel. */
+  read(start: number, end: number): Int32Array[];
+}
+
+/** A WAV file as a stem source. Throws as `readWavLayout` does when it can't be one. */
+export function wavSource(bytes: Uint8Array): StemSource {
+  const layout = readWavLayout(bytes);
+  return {
+    bits: layout.bits as 16 | 24,
+    frames: layout.frames,
+    read: (start, end) => readFrames(bytes, layout, start, end),
+  };
+}
+
+/** Decoded 48 kHz float audio as a 24-bit stem source, with `quantize24` applied to each sample. */
+export function pcmSource(channels: readonly Float32Array[]): StemSource {
+  if (channels.length !== 1 && channels.length !== 2) {
+    throw new Error(`unsupported channel count ${channels.length} (expected 1 or 2)`);
+  }
+  return {
+    bits: 24,
+    frames: channels[0]!.length,
+    read: (start, end) =>
+      channels.map((c) => Int32Array.from(c.subarray(start, end), (x) => quantize24(x))),
+  };
+}
+
+/** Thrown by `cutStem` when the source ends before the last bar asked for. */
+export class SourceTooShortError extends Error {
+  constructor(
+    readonly startBar: number,
+    /** Whole bars the source has from `startBar`. */
+    readonly availableBars: number,
+    readonly neededBars: number,
+  ) {
+    super(
+      `the source has ${availableBars} whole bar(s) from bar ${startBar}, but ${neededBars} are needed`,
+    );
+  }
+}
+
+/**
+ * Cuts bars `[startBar, startBar + bars)` of a source as a canonical FLAC stem, with bars placed
+ * by the manifest's tempo map exactly as the renderer and `spite pack` place them. Throws
+ * `SourceTooShortError` when the source ends before the last bar does.
+ */
+export function cutStem(
+  source: StemSource,
+  manifest: Manifest,
+  startBar: number,
+  bars: number,
+): Uint8Array {
+  if (!Number.isSafeInteger(bars) || bars < 1) throw new RangeError(`Invalid bar count ${bars}`);
+  const start = barFrame(manifest, startBar);
+  const end = barFrame(manifest, startBar + bars);
+  if (end > source.frames) {
+    let available = 0;
+    while (barFrame(manifest, startBar + available + 1) <= source.frames) available++;
+    throw new SourceTooShortError(startBar, available, bars);
+  }
+  return encodeChecked(source.read(start, end), source.bits, start);
 }

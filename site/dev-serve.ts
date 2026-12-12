@@ -18,9 +18,11 @@ const EDITORIAL = /^\/((?:notes\/|pieces\/)?[a-z0-9][a-z0-9_-]{0,63})\/?$/;
 const editorialFile = (pathname: string) =>
   pathname === '/notes/feed.xml'
     ? 'notes/feed.xml'
-    : EDITORIAL.test(pathname)
-      ? `${EDITORIAL.exec(pathname)![1]}/index.html`
-      : null;
+    : pathname === '/create/'
+      ? null // the creator, a Vite entry
+      : EDITORIAL.test(pathname)
+        ? `${EDITORIAL.exec(pathname)![1]}/index.html`
+        : null;
 
 const TYPES = { flac: 'audio/flac', mp3: 'audio/mpeg', json: 'application/json' } as const;
 

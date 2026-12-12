@@ -84,14 +84,24 @@ ${input.body}
 export const NAV_MARKER = '<!-- nav -->';
 
 /**
- * Replaces the `<!-- nav -->` marker in the player page's HTML with the navigation, Play current.
- * Throws when the marker is missing, so an edit that drops it fails the build.
+ * Replaces the `<!-- nav -->` marker in a Vite HTML entry with the navigation, `current` marked
+ * (Play, on the player page; none when null). Throws when the marker is missing, so an edit that drops it fails the build.
  */
-export function injectNav(html: string, nav: readonly NavLink[]): string {
+export function injectNav(
+  html: string,
+  nav: readonly NavLink[],
+  current: string | null = '/',
+): string {
   const at = html.indexOf(NAV_MARKER);
   if (at === -1) {
-    throw new Error(`index.html has no ${NAV_MARKER} marker in its header for the site navigation`);
+    throw new Error(
+      `${current === null ? 'create/index.html' : 'index.html'} has no ${NAV_MARKER} marker in its header for the site navigation`,
+    );
   }
   const indent = /[ \t]*$/.exec(html.slice(0, at))![0];
-  return html.slice(0, at) + renderNav(nav, '/', indent) + html.slice(at + NAV_MARKER.length);
+  return (
+    html.slice(0, at) +
+    renderNav(nav, current ?? undefined, indent) +
+    html.slice(at + NAV_MARKER.length)
+  );
 }

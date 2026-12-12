@@ -62,6 +62,7 @@ async function open(href: string, files: Record<string, string> = {}, fallback =
   const fetched: string[] = [];
   const errors: string[] = [];
   const titles: string[] = [];
+  const forkLinks: string[] = [];
   let playerLoaded = false;
   const deps: PageDeps = {
     player,
@@ -83,6 +84,7 @@ async function open(href: string, files: Record<string, string> = {}, fallback =
     },
     digest: webDigest,
     showError: (m) => void errors.push(m),
+    showForkLink: (href) => void forkLinks.push(href),
     setTitle: (t) => void titles.push(t),
     loadPlayer: async () => void (playerLoaded = true),
   };
@@ -96,6 +98,7 @@ async function open(href: string, files: Record<string, string> = {}, fallback =
     fetched,
     errors,
     titles,
+    forkLinks,
     playerLoaded: () => playerLoaded,
   };
 }
@@ -300,6 +303,65 @@ describe('versioned piece page', () => {
     const page = await open(`http://localhost/?piece=${RIVER}`, frozen);
     expect(page.titles).toEqual([JSON.parse(V2.text).title]);
     expect(page.fetched.filter((u) => u === `/stems/${V2.hex}.json`)).toHaveLength(1);
+  });
+});
+
+describe('fork link', () => {
+  const frozen = {
+    [`/pieces/${RIVER}/versions.json`]: list([V1, 'v1'], [V2, 'v2']),
+    [`/stems/${V1.hex}.json`]: V1.text,
+    [`/stems/${V2.hex}.json`]: V2.text,
+    [`/stems/${V3.hex}.json`]: V3.text,
+  };
+  const fork = `/create/?fork=${RIVER}`;
+
+  it.each([
+    ['the latest version', '', `${fork}&version=v2`],
+    ['a version by label', '&version=v1', `${fork}&version=v1`],
+    ['a version by hash', `&version=${V3.hex}`, `${fork}&version=${V3.hex}`],
+    ['the working manifest', '&version=working', `${fork}&version=working`],
+  ])('names the version played: %s', async (_, query, href) => {
+    const page = await open(`http://localhost/?piece=${RIVER}${query}`, frozen);
+    expect(page.forkLinks).toEqual([href]);
+  });
+
+  it('has no version for an unfrozen piece', async () => {
+    const page = await open('http://localhost/?piece=placeholder');
+    expect(page.forkLinks).toEqual(['/create/?fork=placeholder']);
+  });
+
+  it.each([
+    ['an unknown version', `${RIVER}&version=v9`],
+    ['a missing piece', 'nowhere'],
+  ])('is not shown on an error: %s', async (_, query) => {
+    const page = await open(`http://localhost/?piece=${query}`, frozen);
+    expect(page.forkLinks).toEqual([]);
+  });
+});
+
+describe('the manifest a page loads', () => {
+  const files = {
+    [`/pieces/${RIVER}/versions.json`]: list([V1, 'v1'], [V2, 'v2']),
+    [`/stems/${V1.hex}.json`]: V1.text,
+    [`/stems/${V3.hex}.json`]: V3.text,
+  };
+  const bytes = (text: string) => new TextEncoder().encode(text);
+
+  it.each([
+    ['a label', '&version=v1', files, V1.text, `sha256:${V1.hex}`, 'v1'],
+    ['a recorded hash', `&version=${V1.hex}`, files, V1.text, `sha256:${V1.hex}`, 'v1'],
+    ['an unrecorded hash', `&version=${V3.hex}`, files, V3.text, `sha256:${V3.hex}`, null],
+    ['working', '&version=working', files, riverText, null, null],
+    ['an unfrozen piece', '', {}, riverText, null, null],
+  ])('comes with its bytes, hash and label: %s', async (_, query, site, text, hash, label) => {
+    const { loaded } = await open(`http://localhost/?piece=${RIVER}${query}`, site);
+    expect(loaded).toMatchObject({ ok: true, hash, label, bytes: bytes(text) });
+  });
+
+  it('has no bytes when a working manifest is missing', async () => {
+    const { loaded, errors } = await open('http://localhost/?piece=nowhere');
+    expect(loaded).toMatchObject({ ok: true, bytes: null, hash: null, label: null });
+    expect(errors).toEqual([]); // the player reports it
   });
 });
 

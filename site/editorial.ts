@@ -35,7 +35,7 @@ export interface EditorialSite {
 
 export const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** Top-level paths the site already uses, which a static page can't take. */
-export const RESERVED = ['notes', 'pieces', 'stems', 'styles', 'assets'];
+export const RESERVED = ['notes', 'pieces', 'stems', 'styles', 'assets', 'create'];
 const NOTE_FILE = /^(\d{4})-(\d{2})-(\d{2})-(.+)\.md$/;
 const MONTHS = [
   'January',

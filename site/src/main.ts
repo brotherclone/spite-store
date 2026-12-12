@@ -16,6 +16,11 @@ void startPage(piece, {
     error.textContent = message;
     error.hidden = false;
   },
+  showForkLink(href) {
+    const link = document.querySelector<HTMLAnchorElement>('#fork-link')!;
+    link.href = href;
+    link.hidden = false;
+  },
   setTitle(title) {
     document.querySelector('h1')!.textContent = title;
     document.title = title;

@@ -6,3 +6,8 @@ openspec/
 .idea/
 fixtures/golden/
 docs/
+# An imported piece keeps the bundle's exact bytes. Pieces written here are listed as exceptions.
+pieces/*/manifest.json
+pieces/*/lineage.json
+!pieces/placeholder/manifest.json
+!pieces/the-river-forgets-to-answer/manifest.json

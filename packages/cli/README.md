@@ -143,6 +143,40 @@ available), touching a file only if a hash in it changed.
 pnpm exec spite pack pieces/the-river-forgets-to-answer/manifest.json --source "<…>/Collaborations"
 ```
 
+## `spite import <bundle> [--pieces <dir>] [--stems <dir>]`
+
+Brings a piece made outside the repository into it. A bundle is the `<id>.zip` the site's creator
+(`/create/`) exports: an uncompressed zip of exactly `manifest.json`, `lineage.json` (what the
+piece was forked from) and `stems/<hex>.flac` for each stem its clips use.
+
+Before anything is written, import checks that:
+
+- the archive holds exactly those entries, all stored uncompressed (a bundle that has been unzipped
+  and zipped again usually isn't);
+- the manifest is valid, has no `fallback`, and is pinned to this engine's formats;
+- each stem hashes to its name and decodes;
+- the lineage is valid and names a different piece;
+- `<pieces>/<id>/` doesn't exist yet, and no stem already in the stems directory has the wrong
+  content.
+
+It reports every problem it finds. If there are none, it writes the stems the stems directory
+(default `.stems/`) lacks, and then the bundle's exact manifest and lineage to
+`<pieces>/<id>/manifest.json` and `lineage.json` (default `pieces/`). The piece is written last, so
+an interrupted import leaves at most some extra stems.
+
+| Exit code | Meaning                                                               |
+| --------- | --------------------------------------------------------------------- |
+| 0         | Imported                                                              |
+| 1         | The bundle has problems, or the piece exists already: nothing written |
+| 2         | Usage error, or a file that is missing or isn't a zip archive         |
+
+```sh
+pnpm exec spite import ~/Downloads/river-remix.zip
+```
+
+The next step is `spite freeze pieces/river-remix/manifest.json`, then committing
+`pieces/river-remix/` and deploying.
+
 ## `spite fallback <manifest> --seed <seed> [--bars 64] [--stems <dir>] [--update]`
 
 Makes a piece's fallback recording: one fixed performance that `<spite-player>` plays when a

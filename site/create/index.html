@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Create · Spite Store</title>
+    <link rel="stylesheet" href="https://use.typekit.net/rvi4wpc.css" />
+    <link rel="stylesheet" href="/styles/spite.css" />
+  </head>
+  <body>
+    <div class="ss-page">
+      <header class="ss-marquee">
+        <div class="ss-decay ss-decay--up" aria-hidden="true"></div>
+        <div class="ss-marquee__bar">
+          <a class="ss-marquee__name" href="/">Spite Store</a>
+          <!-- nav -->
+        </div>
+      </header>
+      <section class="ss-placard ss-placard--rotting" aria-labelledby="page-title">
+        <span class="ss-placard__scene">Scene 2 · in which a piece is forked</span>
+        <!-- src/create/main.ts sets the draft's title here once one is open -->
+        <h1 class="ss-placard__title" id="page-title">Create</h1>
+        <p class="ss-placard__lede">
+          Fork a piece, swap its sounds for your own, and take it away as a bundle.
+        </p>
+      </section>
+      <p
+        id="error"
+        class="ss-direction ss-direction--block ss-direction--error"
+        role="alert"
+        hidden
+      ></p>
+      <p id="storage-notice" class="ss-direction ss-direction--block" role="status" hidden>
+        This browser isn't keeping anything for this page, so drafts won't be kept after you leave
+        it. Export a bundle before you go.
+      </p>
+
+      <section id="fork" class="ss-panel" aria-labelledby="fork-title" hidden>
+        <h2 class="ss-section-title" id="fork-title">Fork <span id="parent-title"></span></h2>
+        <form id="fork-form" class="ss-form">
+          <label class="ss-field">
+            <span class="ss-field__label">Title</span>
+            <input
+              class="ss-field__input"
+              name="title"
+              type="text"
+              autocomplete="off"
+              aria-describedby="fork-error"
+            />
+          </label>
+          <label class="ss-field">
+            <span class="ss-field__label">Id · a-z, 0-9, - and _</span>
+            <input
+              class="ss-field__input"
+              name="id"
+              type="text"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              aria-describedby="fork-error"
+            />
+          </label>
+          <button class="ss-ticket ss-ticket--lit" type="submit">Fork it</button>
+        </form>
+        <p
+          id="fork-error"
+          class="ss-direction ss-direction--block ss-direction--error"
+          role="alert"
+          hidden
+        ></p>
+        <button id="fork-continue" class="ss-ticket" type="button" hidden>
+          Continue that draft
+        </button>
+      </section>
+
+      <section id="drafts" class="ss-panel" aria-labelledby="drafts-title" hidden>
+        <h2 class="ss-section-title" id="drafts-title">Drafts</h2>
+        <p id="no-drafts" class="ss-direction" hidden>
+          No drafts yet. Open a piece and choose "Fork this piece".
+        </p>
+        <ul id="draft-list" class="ss-bill" hidden></ul>
+      </section>
+
+      <div id="editor" class="ss-panel ss-panel--wide" hidden>
+        <dl class="ss-apparatus">
+          <dt>Id</dt>
+          <dd id="draft-id"></dd>
+          <dt>Forked from</dt>
+          <dd id="draft-parent"></dd>
+        </dl>
+        <section class="ss-panel" aria-labelledby="preview-title">
+          <h2 class="ss-section-title" id="preview-title">Hear it</h2>
+          <div id="preview"></div>
+        </section>
+        <section class="ss-panel" aria-labelledby="clips-title">
+          <h2 class="ss-section-title" id="clips-title">Clips</h2>
+          <p class="ss-direction">
+            A 48 kHz, 16- or 24-bit WAV is used exactly as it is. Other audio files are converted.
+          </p>
+          <ul id="clip-list" class="ss-bill"></ul>
+        </section>
+        <section class="ss-panel" aria-labelledby="export-title">
+          <h2 class="ss-section-title" id="export-title">Take it away</h2>
+          <div class="ss-download">
+            <button id="export" class="ss-ticket ss-ticket--lit" type="button">
+              Export bundle
+            </button>
+            <a class="ss-download__note" href="/create/">All drafts</a>
+          </div>
+          <p id="export-status" class="ss-direction ss-direction--block" role="status" hidden></p>
+        </section>
+      </div>
+    </div>
+    <script type="module" src="/src/create/main.ts"></script>
+  </body>
+</html>
