@@ -51,14 +51,15 @@ function piecesAndStems(): Plugin {
 }
 
 /**
- * Dev and build: fills the `<!-- nav -->` marker in index.html (the player page) with the site
- * navigation, failing when the marker is missing.
+ * Dev and build: fills the `<!-- nav -->` marker in index.html (the player page) and
+ * create/index.html (the creator, which isn't in it) with the site navigation, failing when the marker is missing.
  */
 export function playerNav(pagesDir?: string): Plugin {
   return {
     name: 'spite-player-nav',
-    transformIndexHtml(html) {
-      return injectNav(html, navFor(pagesDir ?? contentDirs().pagesDir));
+    transformIndexHtml(html, ctx) {
+      const current = ctx?.path.startsWith('/create/') ? null : '/';
+      return injectNav(html, navFor(pagesDir ?? contentDirs().pagesDir), current);
     },
   };
 }
@@ -135,6 +136,11 @@ export default defineConfig(({ mode }) => ({
       origin: loadEnv(mode, import.meta.dirname, 'VITE_').VITE_SITE_ORIGIN || undefined,
     }),
   ],
+  build: {
+    rolldownOptions: {
+      input: ['index.html', 'create/index.html'].map((f) => join(import.meta.dirname, f)),
+    },
+  },
   // Pre-bundling would rewrite import.meta.url, which the player uses to find its worklet.
   optimizeDeps: { exclude: ['@spite-store/player'] },
 }));

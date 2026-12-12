@@ -15,6 +15,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@spite-store/bundle": "workspace:*",
     "@spite-store/engine": "workspace:*",
     "@spite-store/schema": "workspace:*",
     "@vercel/blob": "^2.9.0",

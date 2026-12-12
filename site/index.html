@@ -33,6 +33,8 @@
       <!-- piece, version, seed and bars come from the page URL (?piece=…&version=…&seed=…&bars=…);
            src/main.ts sets src once the version is resolved and verified -->
       <spite-player stems="/stems/"></spite-player>
+      <!-- src/main.ts points this at the version being played, and shows it -->
+      <p><a id="fork-link" class="ss-ticket" href="/create/" hidden>Fork this piece</a></p>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

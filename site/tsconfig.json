@@ -7,6 +7,7 @@
   "include": [
     "src",
     "test",
+    "test-browser",
     "dev-serve.ts",
     "release.ts",
     "editorial.ts",

@@ -72,6 +72,18 @@ describe('player page navigation', () => {
     expect(html).toContain('<a href="/" aria-current="page">Play</a>');
   });
 
+  it('marks no link on the creator page', () => {
+    const page = readFileSync(join(import.meta.dirname, '../create/index.html'), 'utf8');
+    const hook = playerNav('/nonexistent').transformIndexHtml as unknown as (
+      html: string,
+      ctx: { path: string },
+    ) => string;
+    const html = hook(page, { path: '/create/index.html' });
+    expect(hrefs(html)).toEqual(['/', '/notes/']);
+    expect(html).not.toContain('aria-current');
+    expect(hook(index, { path: '/index.html' })).toContain('aria-current="page">Play');
+  });
+
   it('fails when the marker is missing', () => {
     expect(() => injectNav(index.replace('<!-- nav -->', ''), nav)).toThrow(
       'index.html has no <!-- nav --> marker',

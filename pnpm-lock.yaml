@@ -48,8 +48,13 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.19.1)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.2(@types/node@24.19.1))
 
+  packages/bundle: {}
+
   packages/cli:
     dependencies:
+      '@spite-store/bundle':
+        specifier: workspace:*
+        version: link:../bundle
       '@spite-store/engine':
         specifier: workspace:*
         version: link:../engine
@@ -75,6 +80,12 @@ importers:
 
   site:
     dependencies:
+      '@spite-store/bundle':
+        specifier: workspace:*
+        version: link:../packages/bundle
+      '@spite-store/engine':
+        specifier: workspace:*
+        version: link:../packages/engine
       '@spite-store/player':
         specifier: workspace:*
         version: link:../packages/player
@@ -88,6 +99,9 @@ importers:
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
+      fake-indexeddb:
+        specifier: ^6.0.0
+        version: 6.2.9
       markdown-it:
         specifier: 15.0.3
         version: 15.0.3
@@ -708,6 +722,10 @@ packages:
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
+
+  fake-indexeddb@6.2.9:
+    resolution: {integrity: sha512-riYRHgdGy2MzV5yqahreP5RmPUFNSQqQvJo1NfJri+p3OjBE9x1wF4xx1Ibvr47AZEjHOsBUVSLl5ihaGkmEWg==}
+    engines: {node: '>=18'}
 
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
@@ -1914,6 +1932,8 @@ snapshots:
       strip-final-newline: 2.0.0
 
   expect-type@1.4.0: {}
+
+  fake-indexeddb@6.2.9: {}
 
   fast-deep-equal@3.1.3: {}
 

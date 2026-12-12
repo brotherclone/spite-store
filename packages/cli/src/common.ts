@@ -22,6 +22,9 @@ Commands:
   pack <manifest.json> --source <dir> [--stems .stems] [--update]
       Cut the clips listed in the pack.json beside the manifest from recordings under --source
       into stems, and check (or with --update, rewrite) the manifest's clip hashes.
+  import <bundle.zip> [--pieces pieces] [--stems .stems]
+      Check a bundle made by the site's creator and bring its piece in: its manifest and lineage
+      into <pieces>/<id>/ and its stems into the stems directory. Never overwrites a piece.
   fallback <manifest.json> --seed <seed> [--bars 64] [--stems .stems] [--update]
       Render one seed, encode it to MP3 with ffmpeg into the stems directory by hash, and check
       (or with --update, record) the manifest's fallback.
@@ -49,8 +52,8 @@ Commands:
 
 Exit codes: 0 success, 1 invalid manifest, changed hashes, a missing or mismatched engine pin,
 unreachable or failed uploads, an invalid versions.json or release.json, a taken or changed
-version label, an unknown version, a stale, unrecorded or changed track, 2 usage error
-(including a malformed or reserved label), unreadable file, missing stem or frozen manifest,
+version label, an unknown version, a stale, unrecorded or changed track, a bundle that can't be
+imported, 2 usage error (including a malformed or reserved label), unreadable file, missing stem or frozen manifest,
 unusable source, missing ffmpeg or token.`;
 
 /** Thrown for bad command-line usage; reported with the usage text and exit code 2. */

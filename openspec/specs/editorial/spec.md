@@ -76,7 +76,7 @@ A piece with `pieces/<id>/essay.md` SHALL have an essay page at `/pieces/<id>/`,
 - **THEN** the build emits nothing at `pieces/<id>/index.html`
 
 ### Requirement: Static pages
-Each file `pages/<slug>.md` SHALL become a page at `/<slug>/`. A slug that is `notes`, `pieces`, `stems`, `styles` or `assets`, or that doesn't match `[a-z0-9][a-z0-9-]{0,63}`, SHALL fail the build, naming the file.
+Each file `pages/<slug>.md` SHALL become a page at `/<slug>/`. A slug that is `notes`, `pieces`, `stems`, `styles`, `assets` or `create`, or that doesn't match `[a-z0-9][a-z0-9-]{0,63}`, SHALL fail the build, naming the file.
 
 #### Scenario: About page
 - **WHEN** `pages/about.md` exists with title `About`
@@ -85,6 +85,10 @@ Each file `pages/<slug>.md` SHALL become a page at `/<slug>/`. A slug that is `n
 #### Scenario: Reserved slug
 - **WHEN** `pages/stems.md` exists
 - **THEN** the build fails, naming the file and saying `stems` is reserved
+
+#### Scenario: Creator's slug
+- **WHEN** `pages/create.md` exists
+- **THEN** the build fails, naming the file and saying `create` is reserved
 
 ### Requirement: Site navigation
 Every page the site serves SHALL have a header linking the player page `/`, the notes index `/notes/` and every static page by its title, in slug order. The link for the current section SHALL carry `aria-current="page"`.

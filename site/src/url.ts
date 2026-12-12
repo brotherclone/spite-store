@@ -98,9 +98,23 @@ export function resolveVersion(
   return { kind: 'frozen', ...entry };
 }
 
-/** What the page loads: the manifest URL, the `version` to write in the URL, and the title. */
+/** What the page loads, or why it can't. */
 export type Loaded =
-  | { ok: true; piece: string; src: string; version: string | null; title?: string }
+  | {
+      ok: true;
+      piece: string;
+      /** The manifest's URL. */
+      src: string;
+      /** The `version` to write in the URL. */
+      version: string | null;
+      /** The manifest's bytes; null when a working manifest couldn't be fetched. */
+      bytes: Uint8Array<ArrayBuffer> | null;
+      /** A frozen version's `sha256:<hex>`; null for a working manifest. */
+      hash: string | null;
+      /** A frozen version's recorded label, if it has one. */
+      label: string | null;
+      title?: string;
+    }
   | { ok: false; message: string };
 
 export interface LoadDeps {
@@ -122,18 +136,44 @@ const titleOf = (data: unknown): string | undefined => {
   return typeof title === 'string' && title !== '' ? title : undefined;
 };
 
+/** The bytes at `url`, or null when they can't be fetched. */
+async function fetchBytes(
+  url: string,
+  deps: Pick<LoadDeps, 'fetch'>,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  try {
+    const response = await deps.fetch(url);
+    return response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The title in a manifest's bytes, or undefined. */
+function titleIn(bytes: Uint8Array): string | undefined {
+  try {
+    return titleOf(JSON.parse(new TextDecoder().decode(bytes)));
+  } catch {
+    return undefined;
+  }
+}
+
+/** Decides which manifest the page plays, from its URL (see `loadVersion`). */
+export function loadPiece(href: string, fallbackPiece: string, deps: LoadDeps): Promise<Loaded> {
+  const ref = new URL(href).searchParams.get('version') || null;
+  return loadVersion(selectedPiece(href, fallbackPiece), ref, deps);
+}
+
 /**
- * Decides which manifest the page plays. For a frozen version it fetches `/stems/<hex>.json` and
- * checks its sha256 and its `id` before handing it over, so a link that names a version plays
- * exactly that version or nothing.
+ * Resolves and loads a version of a piece. For a frozen version it fetches `/stems/<hex>.json`
+ * and checks its sha256 and its `id` before handing it over, so a link that names a version gives
+ * exactly that version or nothing. A working manifest that can't be fetched has null `bytes`.
  */
-export async function loadPiece(
-  href: string,
-  fallbackPiece: string,
+export async function loadVersion(
+  piece: string,
+  ref: string | null,
   deps: LoadDeps,
 ): Promise<Loaded> {
-  const piece = selectedPiece(href, fallbackPiece);
-  const ref = new URL(href).searchParams.get('version') || null;
   let versionsText: string | null = null;
   if (ref !== 'working') {
     try {
@@ -155,11 +195,18 @@ export async function loadPiece(
   const resolved = resolveVersion(piece, ref, versionsText);
   if (resolved.kind === 'error') return { ok: false, message: resolved.message };
   if (resolved.kind === 'working') {
+    const src = `/pieces/${piece}/manifest.json`;
+    const bytes = await fetchBytes(src, deps);
+    const title = bytes === null ? undefined : titleIn(bytes);
     return {
       ok: true,
       piece,
-      src: `/pieces/${piece}/manifest.json`,
+      src,
       version: resolved.explicit ? 'working' : null,
+      bytes,
+      hash: null,
+      label: null,
+      ...(title === undefined ? {} : { title }),
     };
   }
 
@@ -188,23 +235,16 @@ export async function loadPiece(
   const id = (data as { id?: unknown } | null)?.id;
   if (id !== piece) return failed(`${src} is a version of ${String(id)}, not ${piece}`);
   const title = titleOf(data);
-  return title === undefined
-    ? { ok: true, piece, src, version }
-    : { ok: true, piece, src, version, title };
-}
-
-/** The manifest's title from its URL, or undefined; for working manifests, whose bytes aren't verified. */
-export async function fetchTitle(
-  src: string,
-  deps: Pick<LoadDeps, 'fetch'>,
-): Promise<string | undefined> {
-  try {
-    const response = await deps.fetch(src);
-    if (!response.ok) return undefined;
-    return titleOf(JSON.parse(new TextDecoder().decode(await response.arrayBuffer())));
-  } catch {
-    return undefined;
-  }
+  return {
+    ok: true,
+    piece,
+    src,
+    version,
+    bytes,
+    hash: `sha256:${hex}`,
+    label: resolved.label ?? null,
+    ...(title === undefined ? {} : { title }),
+  };
 }
 
 /**
@@ -260,12 +300,21 @@ export function followPlayer(
   });
 }
 
+/** The creator's URL for forking a piece at the version being played (null when unfrozen). */
+export function forkHref(piece: string, version: string | null): string {
+  const query = new URLSearchParams({ fork: piece });
+  if (version !== null) query.set('version', version);
+  return `/create/?${query}`;
+}
+
 export interface PageDeps extends LoadDeps {
   player: PlayerLike;
   history: HistoryLike;
   location: { href: string };
   showError(message: string): void;
   setTitle(title: string): void;
+  /** Shows the link to the creator. */
+  showForkLink(href: string): void;
   /** Defines `<spite-player>`, which starts it loading. */
   loadPlayer(): Promise<unknown>;
 }
@@ -284,8 +333,9 @@ export async function startPage(fallbackPiece: string, deps: PageDeps): Promise<
   writeVersion(deps.history, deps.location, loaded.version);
   followPlayer(deps.player, deps.history, deps.location, loaded.version);
   applyQuery(deps.player, deps.location.href, loaded.src);
+  // Without a manifest the player shows an error, and there is nothing to fork.
+  if (loaded.bytes !== null) deps.showForkLink(forkHref(loaded.piece, loaded.version));
   await deps.loadPlayer();
-  const title = loaded.title ?? (await fetchTitle(loaded.src, deps));
-  if (title !== undefined) deps.setTitle(title);
+  if (loaded.title !== undefined) deps.setTitle(loaded.title);
   return loaded;
 }

@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { sliceStem } from '@spite-store/engine';
 import { parse } from '../args.js';
 import {
   EXIT_INVALID,
@@ -18,7 +19,6 @@ import {
   type SourceAudio,
 } from '../pack.js';
 import { DEFAULT_STEMS_DIR } from '../stems.js';
-import { sliceStem } from '../wavslice.js';
 
 function fail(lines: readonly string[]): number {
   for (const line of lines) console.error(line);
